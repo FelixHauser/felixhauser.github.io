@@ -284,3 +284,24 @@ function showCredentialsDialog({ title, email, password, note = '' }) {
 }
 
 // initAdmin() is called from admin.html after all view scripts have loaded.
+
+// ─── Failed follow-up steps ───────────────────────────────────
+// What to tell the admin when a step after the main record failed (see follow-up-writes.js).
+const FAILED_STEP_TEXT = {
+  history:         'Der Verlaufseintrag fehlt. Er kann in der App nicht nachgetragen werden, bitte notieren Sie den Vorgang.',
+  status_handover: 'Der Status wurde nicht auf „Übergabe ausstehend“ gesetzt. Sie müssen nichts tun: Das Protokoll kann trotzdem unterschrieben werden.',
+  status_lost:     'Der Status wurde nicht auf „Verloren“ gesetzt. Bitte setzen Sie ihn über „Status ändern“.',
+  terms_assign:    'Der alte Leihvertrag gilt noch als unterschrieben. Bitte heben Sie die Zuweisung auf und weisen Sie das iPad neu zu.',
+  terms_remove:    'Der alte Leihvertrag wurde nicht zurückgesetzt. Bitte prüfen Sie bei der nächsten Zuweisung, dass er nicht mehr als unterschrieben gilt.',
+  password:        'Das alte Portalpasswort gilt noch, die bisherige Familie kann sich weiterhin anmelden. Die nächste Zuweisung setzt ein neues Passwort.',
+};
+
+// Shows one message for all failed steps of an action; does nothing if all succeeded.
+// `results` are the answers of runFollowUp(). Each text appears only once.
+function reportFailedSteps(results) {
+  const failed = [...new Set(results.filter(r => !r.ok).map(r => r.step))];
+  if (failed.length === 0) return;
+  alert('Die Aktion wurde gespeichert. Bitte nicht wiederholen.\n\n'
+    + 'Folgendes hat nicht geklappt:\n'
+    + failed.map(step => '• ' + (FAILED_STEP_TEXT[step] ?? step)).join('\n'));
+}

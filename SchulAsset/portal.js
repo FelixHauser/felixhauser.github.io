@@ -9,6 +9,7 @@ let _lastSchadenData = null;
 let _lastVerlustData = null;
 let _sigPads         = {};
 let _pendingAccept   = null;
+let _showSavedNotice = false;   // a follow-up step failed: show the notice on the main screen
 
 const STATUS_COLORS = {
   available:           '#34c759',
@@ -233,6 +234,7 @@ function renderPortal(termsRow) {
           ℹ︎ ${t('portal.main.details')}
         </button>
       </div>
+      ${_showSavedNotice ? _savedNoticeHtml() : ''}
       <div class="v2-timeline">
         ${steps.map(_renderStep).join('')}
       </div>
@@ -249,6 +251,12 @@ function renderPortal(termsRow) {
   `;
 
   applyTranslations();
+}
+
+// Shown when a report or signature is saved but a later step (e.g. the history row) failed.
+// Families cannot repair this, so the text only asks them to tell the school.
+function _savedNoticeHtml() {
+  return `<div class="notice-msg" role="status">${t('portal.savedIncomplete')}</div>`;
 }
 
 function _buildSteps(termsRow) {
@@ -350,7 +358,7 @@ async function acceptTerms() {
     return;
   }
 
-  await supabase.from('ipad_history').insert({
+  const historyStep = await addHistory({
     ipad_id:     _ipad.id,
     event_type:  'terms_accepted',
     status:      _ipad.status,
@@ -369,6 +377,7 @@ async function acceptTerms() {
     signature_url:  sigDataUrl,
   };
 
+  if (!historyStep.ok) _showSavedNotice = true;
   closeModal('terms-modal');
   renderPortal(_termsRow);
 }
@@ -440,7 +449,7 @@ async function submitSchaden(event) {
     return;
   }
 
-  await supabase.from('ipad_history').insert({
+  const historyStep = await addHistory({
     ipad_id:     _ipad.id,
     event_type:  'schadenmeldung',
     status:      _ipad.status,
@@ -469,6 +478,7 @@ async function submitSchaden(event) {
   const successEl = document.getElementById('schaden-success');
   successEl.innerHTML = `
     <div>${t('portal.schaden.success')}</div>
+    ${historyStep.ok ? '' : _savedNoticeHtml()}
     <button class="btn-secondary" style="margin-top:0.6rem;width:100%" onclick="downloadLastSchaden()">
       ↓ ${t('portal.schaden.downloadBtn')}
     </button>
@@ -527,7 +537,7 @@ async function submitVerlust(event) {
     return;
   }
 
-  await supabase.from('ipad_history').insert({
+  const steps = [await addHistory({
     ipad_id:     _ipad.id,
     event_type:  'verlustmeldung',
     status:      _ipad.status,
@@ -535,7 +545,7 @@ async function submitVerlust(event) {
     changed_by:  _pupilName,
     changed_at:  now,
     notes:       `Verlust gemeldet: ${date}${police ? ` · AZ: ${police}` : ''}`,
-  });
+  })];
 
   _lastVerlustData = {
     serial_number:        _ipad.serial_number,
@@ -553,24 +563,29 @@ async function submitVerlust(event) {
     filed_at:             now,
   };
 
-  // Update iPad status to 'lost' and write a history row for the status change.
-  await supabase.from('ipads').update({ status: 'lost' }).eq('id', _ipad.id);
-  await supabase.from('ipad_history').insert({
-    ipad_id:     _ipad.id,
-    event_type:  'status_change',
-    status:      'lost',
-    assigned_to: _pupilName,
-    changed_by:  _pupilName,
-    changed_at:  now,
-    notes:       'Status automatisch auf "Verloren" gesetzt durch Verlustmeldung',
-  });
-  _ipad.status = 'lost';
+  // Update iPad status to 'lost'. The history row for the status change and the new
+  // status on screen only follow if the status was really changed.
+  const statusStep = await saveIpadStatus('status_lost', _ipad.id, 'lost');
+  steps.push(statusStep);
+  if (statusStep.ok) {
+    steps.push(await addHistory({
+      ipad_id:     _ipad.id,
+      event_type:  'status_change',
+      status:      'lost',
+      assigned_to: _pupilName,
+      changed_by:  _pupilName,
+      changed_at:  now,
+      notes:       'Status automatisch auf "Verloren" gesetzt durch Verlustmeldung',
+    }));
+    _ipad.status = 'lost';
+  }
   renderPortal(_termsRow);
 
   document.getElementById('verlust-form').hidden = true;
   const successEl = document.getElementById('verlust-success');
   successEl.innerHTML = `
     <div>${t('portal.verlust.success')}</div>
+    ${steps.every(s => s.ok) ? '' : _savedNoticeHtml()}
     <button class="btn-secondary" style="margin-top:0.6rem;width:100%" onclick="downloadLastVerlust()">
       ↓ ${t('portal.verlust.downloadBtn')}
     </button>
@@ -632,11 +647,12 @@ async function confirmAcceptProtocol() {
 
   closeModal('accept-sig-modal');
 
+  let historyStep;
   if (type === 'uebergabe') {
     _uebergabe = { ..._uebergabe, accepted_at: now, accepted_by: _pupilName, signature_url: sigDataUrl };
     // DB trigger updates iPad status to in_use; mirror it locally for display.
     _ipad = { ..._ipad, status: 'in_use' };
-    await supabase.from('ipad_history').insert({
+    historyStep = await addHistory({
       ipad_id:     _ipad.id,
       event_type:  'status_change',
       status:      'in_use',
@@ -647,7 +663,7 @@ async function confirmAcceptProtocol() {
     });
   } else {
     _rueckgabe = { ..._rueckgabe, accepted_at: now, accepted_by: _pupilName, signature_url: sigDataUrl };
-    await supabase.from('ipad_history').insert({
+    historyStep = await addHistory({
       ipad_id:     _ipad.id,
       event_type:  'returned',
       status:      _ipad.status,
@@ -657,6 +673,7 @@ async function confirmAcceptProtocol() {
       notes:       'Rückgabeprotokoll bestätigt',
     });
   }
+  if (!historyStep.ok) _showSavedNotice = true;
 
   renderPortal(_termsRow);
 }

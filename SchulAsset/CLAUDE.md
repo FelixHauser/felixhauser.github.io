@@ -25,6 +25,8 @@
   one. No checklists with several steps. If you are not sure whether I already did
   something, ask about it in that step instead of assuming. Reporting what you did
   yourself (finished work, ticked tasks) can stay as a short summary.
+- **I test in Firefox.** Write all browser steps (developer tools, menus, shortcuts) for
+  Firefox on the Mac, never for Chrome.
 
 ---
 

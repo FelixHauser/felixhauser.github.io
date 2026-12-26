@@ -351,6 +351,19 @@ body {
   line-height: 1.4;
 }
 
+/* Saved, but a later step failed (portal.savedIncomplete) */
+.notice-msg {
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-radius: 8px;
+  color: #92400E;
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 0.75rem 1rem;
+  margin: 0.75rem 0;
+  line-height: 1.4;
+}
+
 .success-msg {
   background: var(--green-bg);
   border: 1px solid var(--green-border);

@@ -1,6 +1,6 @@
 # SchulAsset — Status Quo & Road Map
 
-Last updated: 2026-11-14 (session 14 — portal translations wired, translation review tooling, Sie + Leihvertrag decisions, admin Last activity in German)
+Last updated: 2026-12-26 (session 18 — failed follow-up steps are checked, retried and reported)
 
 ---
 
@@ -94,6 +94,7 @@ SchulAsset/
   admin.js                       — auth guard, view router, shared helpers
   portal.html / portal.css       — student portal shell + 3 modals
   portal.js                      — student auth guard, iPad fetch, all portal actions + downloads
+  follow-up-writes.js            — runs, retries and checks the steps after a main record (history, status); admin + portal
   views/
     schnellsuche.js              — serial number search + QR scanner
     ipad-list.js                 — dashboard cards + searchable/filterable iPad table (merged)
@@ -471,7 +472,7 @@ The earlier rule "no hard deletes" is relaxed for old data, as a **manual, per-i
 - **`login.errorGeneric` removed** from DE/EN/TR (117 keys per language; the only remaining warning is the computed key in `portal.js`).
 - Asset version `20261116-4`.
 
-## OpenSpec change `manage-logins` (implemented and tested 2026-11-16; not archived, not committed)
+## OpenSpec change `manage-logins` (implemented and tested 2026-11-16; archived, committed as `9a1d8c8`)
 - **Edge Function `manage-staff-account`** (`supabase/functions/manage-staff-account/index.ts`, deployed by hand; admin only): actions `list` (all, or `user_ids` for one detail page), `lock`, `unlock`, `delete`, `reset_password`; 1–50 ids per call, one result per id. Scope: only `teacher`/`admin` logins, never `@schulasset.local`. Rules on the server: no lock/delete of your own login, never the last active admin. Lock = Supabase Auth ban (`ban_duration`), unlock = `none`; delete clears `staff.login_email`, the rest clears with the user. Client helpers in `admin.js`: `listStaffLogins(ids?)`, `manageStaffAccounts(action, ids)` (chunks of 50).
 - **UI:** `views/login-actions.js` (confirm dialogs, results, one-time password file for batches via `_importCredentials`); Lehrkraft page shows aktiv/gesperrt with lock/unlock, new password, delete; Lehrkräfte list has sortable headers (`views/staff-sort.js`, pure and Node-tested), checkboxes, "alle sichtbaren auswählen" and a batch bar; page "Admins" (`views/admins.js`, `#admins`, from Verwaltung → Zugänge; admins are identified by e-mail only); Systemprüfung checks the new function.
 - **Not active ⇒ locked:** marking a Lehrkraft "nicht aktiv" locks the login first and then saves the status (a failed lock changes nothing); reactivating saves first and then unlocks. The CSV status update for staff does the same in chunks and lists failures. Reactivation unlocks even a login that was locked on purpose (one lock state).
@@ -479,8 +480,20 @@ The earlier rule "no hard deletes" is relaxed for old data, as a **manual, per-i
 - Asset version `20261116-5`. Tested by the user: deploy, Systemprüfung, lock with open session, detail page, list sorting and batch, "nicht aktiv", CSV, Admins page.
 
 ## Where to continue (end of session 17, 2026-11-16)
-- **Open OpenSpec change: `manage-logins`** (all tasks done): archive it (sync the specs), then commit and push with the user's OK. Not committed: everything from this change plus the `list-cleanups` follow-ups already committed earlier.
+- `manage-logins` is archived, committed (`9a1d8c8`) and pushed.
 - **Next candidates (TODO.md, Priority 3):** "Passwort ändern" page and forced change at first login; editable, versioned Leihvertrag; manual export + delete of old data (needs a settings table for the idle years; `inactive_since` exists). Priority 4: pilot with one class, school-year bulk actions.
 - **Before go-live:** delete the `ZZ…` test iPads, test staff and test logins (`example.com`), and dummy data (the Systemprüfung warns about `ZZ…` serials).
 - Untested QR cases from `qr-login-fragment` (old `?` link, wrong password, reset link, iPad camera app) are still worth a check before real cards are printed.
 - Working rules: ask before changing anything; all work via OpenSpec; `git pull` first on another computer; local server `python3 -m http.server 8080` in the SchulAsset folder; `./bump-version.sh` before every push that changes a `.js`/`.css` file; after text changes `node check-translations.js`.
+
+## Session 18 (2026-12-26) — OpenSpec change `report-failed-secondary-writes` (implemented, tested, archived; spec `follow-up-write-errors`)
+- **`follow-up-writes.js`** (admin + portal): `runFollowUp(step, fn)` tries a step twice and returns `{ ok, step }`; `addHistory(row)` inserts into `ipad_history` with an id made in the browser, so a retry never creates a second row; `saveIpadStatus(step, id, status)` treats "no row changed" (RLS) as failed. **Rule for new code:** write history rows with `addHistory()` and pass the results to `reportFailedSteps()` (admin, texts in `FAILED_STEP_TEXT` in `admin.js`); the portal shows `portal.savedIncomplete`.
+- Ending an assignment now waits for the reset of the portal password and warns if it fails (before: unobserved, the old family could still sign in). The "Status automatisch auf Verloren gesetzt" row is only written if the status was changed.
+- Fixed: assigning an iPad to a Lehrkraft logged the status `terms_pending`; now `in_use`. Old rows stay as they are.
+- Known limit: no transaction. If the browser closes between two requests, a step can be missing without a message (would need database functions).
+- **Tested:** by the user on the real database (Lehrkraft assignment; Schadenmeldung with blocked history), and 33 automated tests of the real admin and portal pages in Firefox (Playwright) with a simulated database, incl. failures and DE/EN/TR. The test script is not in the repo. **Not tested on the real database:** the portal actions with a real pupil login (RLS). No Supabase change is needed.
+- The Supabase project had been paused (free plan, 7 days without use) and had to be restored in the dashboard: check this first if the app cannot reach the database.
+
+## Where to continue (session 18)
+- **No open OpenSpec change.** Before the pilot, file one report with a real pupil login (see "Not tested" above).
+- Next candidates: "Passwort ändern" page; editable, versioned Leihvertrag; manual export + delete of old data.

@@ -23,6 +23,7 @@ const TRANSLATIONS = {
       errorNoIpad:      'Diesem Konto ist kein iPad zugewiesen.',
       errorGeneric:     'Ein Fehler ist aufgetreten. Bitte erneut versuchen.',
       downloadFailed:   'Download fehlgeschlagen:',
+      savedIncomplete:  'Ihre Angaben sind gespeichert, bitte senden Sie sie nicht noch einmal. Ein weiterer Schritt hat nicht geklappt: Bitte informieren Sie die Schule.',
       // Main screen: top bar and problem block
       main: {
         details:  'iPad-Details',
@@ -173,6 +174,7 @@ const TRANSLATIONS = {
       errorNoIpad:      'No iPad is assigned to this account.',
       errorGeneric:     'An error occurred. Please try again.',
       downloadFailed:   'Download failed:',
+      savedIncomplete:  'Your information has been saved, please do not send it again. A further step did not work: please inform the school.',
       // Main screen: top bar and problem block
       main: {
         details:  'iPad details',
@@ -323,6 +325,7 @@ const TRANSLATIONS = {
       errorNoIpad:      'Bu hesaba atanmış bir iPad bulunamadı.',
       errorGeneric:     'Bir hata oluştu. Lütfen tekrar deneyin.',
       downloadFailed:   'İndirme başarısız:',
+      savedIncomplete:  'Bilgileriniz kaydedildi, lütfen tekrar göndermeyin. Sonraki bir adım tamamlanamadı: Lütfen okulu bilgilendirin.',
       // Main screen: top bar and problem block
       main: {
         details:  'iPad ayrıntıları',

@@ -226,13 +226,13 @@ async function submitNewIpad() {
   }
 
   // First entry in the append-only history.
-  const { error: histError } = await supabase.from('ipad_history').insert({
+  const historyStep = await addHistory({
     ipad_id: data.id, event_type: 'status_change', status: 'available',
     changed_by: _adminName(), changed_at: new Date().toISOString(),
     notes: 'iPad angelegt',
   });
-  if (histError) console.error('ipad_history insert failed:', histError);
 
   closeAdminModal();
   showIpadDetail(data.id);
+  reportFailedSteps([historyStep]);
 }

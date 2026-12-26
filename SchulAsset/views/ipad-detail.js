@@ -614,11 +614,23 @@ async function _loadPersonList() {
 
 // Invalidates all active terms_acceptance rows for an iPad.
 // Called whenever an iPad is freed (return, status change, or reassignment).
-async function _invalidateTerms(ipadId, now) {
-  await supabase.from('terms_acceptance')
+// `step` tells the message which advice to show. Zero changed rows is normal here
+// (nothing was signed yet), so only a real error counts as failed.
+function _invalidateTerms(step, ipadId, now) {
+  return runFollowUp(step, () => supabase.from('terms_acceptance')
     .update({ invalidated_at: now })
     .eq('ipad_id', ipadId)
-    .is('invalidated_at', null);
+    .is('invalidated_at', null));
+}
+
+// Gives the portal account a new password that nobody knows, so that the previous
+// pupil can no longer log in.
+function _lockPortalAccount(serialNumber) {
+  return runFollowUp('password', async () => {
+    const { data, error } = await supabase.functions.invoke(
+      'create-ipad-account', { body: { serial_number: serialNumber } });
+    return { error: error || (data?.password ? null : new Error('No password in the answer')) };
+  });
 }
 
 function _toggleRow(selectId, showValue, rowId, showValue2) {
@@ -669,17 +681,19 @@ async function submitAssign() {
   const { error } = await supabase.from('ipads').update(update).eq('id', ipad.id);
   if (error) { _setBusy(false, 'Zuweisen'); _modalError('Fehler: ' + error.message); return; }
 
-  await _invalidateTerms(ipad.id, now);
-
-  await supabase.from('ipad_history').insert({
-    ipad_id: ipad.id, event_type: 'assignment', status: 'terms_pending',
-    assigned_to: personName, changed_by: adminName, changed_at: now,
-    notes: `Zugewiesen an: ${personName}`,
-  });
+  const steps = await Promise.all([
+    _invalidateTerms('terms_assign', ipad.id, now),
+    addHistory({
+      ipad_id: ipad.id, event_type: 'assignment', status: update.status,
+      assigned_to: personName, changed_by: adminName, changed_at: now,
+      notes: `Zugewiesen an: ${personName}`,
+    }),
+  ]);
 
   // The assignment is saved: refresh the page now, so it is already current behind the
   // modal and however the password card is closed (Verstanden, ✕ or Abbrechen).
   renderIpadDetail();
+  reportFailedSteps(steps);   // before the password card, so the card stays on screen last
 
   // ── Create / reset the iPad portal account ──────────────────
   // Only needed for pupil assignments — staff don't use the portal.
@@ -773,19 +787,19 @@ async function submitRemoveOwner() {
     .eq('id', ipad.id);
   if (error) { _setBusy(false, 'Zuweisung aufheben'); _modalError('Fehler: ' + error.message); return; }
 
-  await _invalidateTerms(ipad.id, now);
-
-  supabase.functions.invoke('create-ipad-account', { body: { serial_number: ipad.serial_number } })
-    .catch(e => console.warn('Password reset failed:', e));
-
-  await supabase.from('ipad_history').insert({
-    ipad_id: ipad.id, event_type: 'returned', status: ipad.status,
-    changed_by: adminName, changed_at: now,
-    notes: `Zuweisung aufgehoben: ${prevName}`,
-  });
+  const steps = await Promise.all([
+    _invalidateTerms('terms_remove', ipad.id, now),
+    _lockPortalAccount(ipad.serial_number),
+    addHistory({
+      ipad_id: ipad.id, event_type: 'returned', status: ipad.status,
+      changed_by: adminName, changed_at: now,
+      notes: `Zuweisung aufgehoben: ${prevName}`,
+    }),
+  ]);
 
   closeAdminModal();
-  renderIpadDetail();
+  await renderIpadDetail();
+  reportFailedSteps(steps);
 }
 
 // ─── 3. Übergabeprotokoll ─────────────────────────────────────
@@ -839,16 +853,17 @@ async function submitUebergabe() {
 
   if (error) { _setBusy(false, 'Protokoll erstellen'); _modalError('Fehler: ' + error.message); return; }
 
-  await supabase.from('ipads').update({ status: 'handover_pending' }).eq('id', ipad.id);
-
-  await supabase.from('ipad_history').insert({
-    ipad_id: ipad.id, event_type: 'assignment', status: 'handover_pending',
+  // The history row shows the status the iPad really has.
+  const statusStep  = await saveIpadStatus('status_handover', ipad.id, 'handover_pending');
+  const historyStep = await addHistory({
+    ipad_id: ipad.id, event_type: 'assignment', status: statusStep.ok ? 'handover_pending' : ipad.status,
     assigned_to: pupilName, changed_by: adminName, changed_at: now,
     notes: `Übergabeprotokoll erstellt — wartet auf Bestätigung durch Schüler/in`,
   });
 
   closeAdminModal();
-  renderIpadDetail();
+  await renderIpadDetail();
+  reportFailedSteps([statusStep, historyStep]);
 }
 
 // ─── 4. Rückgabeprotokoll ─────────────────────────────────────
@@ -915,14 +930,15 @@ async function submitRueckgabe() {
 
   if (error) { _setBusy(false, 'Protokoll erstellen'); _modalError('Fehler: ' + error.message); return; }
 
-  await supabase.from('ipad_history').insert({
+  const historyStep = await addHistory({
     ipad_id: ipad.id, event_type: 'returned', status: ipad.status,
     assigned_to: pupilName, changed_by: adminName, changed_at: now,
     notes: `Rückgabeprotokoll erstellt — wartet auf Bestätigung durch Schüler/in`,
   });
 
   closeAdminModal();
-  renderIpadDetail();
+  await renderIpadDetail();
+  reportFailedSteps([historyStep]);
 }
 
 // ─── 6. Status change ────────────────────────────────────────
@@ -997,26 +1013,27 @@ async function submitStatusChange() {
     if (checked.length > 0) statusNote += ` — ${checked.join(', ')}`;
   }
 
-  await supabase.from('ipad_history').insert({
+  const steps = [await addHistory({
     ipad_id: ipad.id, event_type: 'status_change', status: newStatus,
     changed_by: adminName, changed_at: now,
     notes: statusNote,
-  });
+  })];
 
   if (shouldSever) {
-    await _invalidateTerms(ipad.id, now);
-    // Reset portal account so the previous pupil can no longer log in.
-    supabase.functions.invoke('create-ipad-account', { body: { serial_number: ipad.serial_number } })
-      .catch(e => console.warn('Password reset on status change failed:', e));
-    await supabase.from('ipad_history').insert({
-      ipad_id: ipad.id, event_type: 'returned', status: newStatus,
-      changed_by: adminName, changed_at: now,
-      notes: `Zuweisung aufgehoben (Statusänderung): ${prevName}`,
-    });
+    steps.push(...await Promise.all([
+      _invalidateTerms('terms_remove', ipad.id, now),
+      _lockPortalAccount(ipad.serial_number),
+      addHistory({
+        ipad_id: ipad.id, event_type: 'returned', status: newStatus,
+        changed_by: adminName, changed_at: now,
+        notes: `Zuweisung aufgehoben (Statusänderung): ${prevName}`,
+      }),
+    ]));
   }
 
   closeAdminModal();
-  renderIpadDetail();
+  await renderIpadDetail();
+  reportFailedSteps(steps);
 }
 
 // ─── 7. Admin Schadenmeldung ─────────────────────────────────
@@ -1076,14 +1093,15 @@ async function submitAdminSchaden() {
   });
   if (error) { _setBusy(false, 'Meldung speichern'); _modalError('Fehler: ' + error.message); return; }
 
-  await supabase.from('ipad_history').insert({
+  const historyStep = await addHistory({
     ipad_id: ipad.id, event_type: 'schadenmeldung', status: ipad.status,
     assigned_to: assignedName(ipad), changed_by: adminName, changed_at: now,
     notes: `Schaden gemeldet (Admin): ${typeEl.value} — ${desc}`,
   });
 
   closeAdminModal();
-  renderIpadDetail();
+  await renderIpadDetail();
+  reportFailedSteps([historyStep]);
 }
 
 // ─── 5. Reset portal password ────────────────────────────────
@@ -1175,23 +1193,26 @@ async function submitAdminVerlust() {
   });
   if (error) { _setBusy(false, 'Meldung speichern'); _modalError('Fehler: ' + error.message); return; }
 
-  await supabase.from('ipads').update({ status: 'lost' }).eq('id', ipad.id);
+  // The history must only say "Verloren" if the status was really changed.
+  const steps = [await saveIpadStatus('status_lost', ipad.id, 'lost')];
+  const statusSaved = steps[0].ok;
 
-  await Promise.all([
-    supabase.from('ipad_history').insert({
-      ipad_id: ipad.id, event_type: 'verlustmeldung', status: 'lost',
-      assigned_to: assignedName(ipad), changed_by: adminName, changed_at: now,
-      notes: `Verlust gemeldet (Admin): ${date}`,
-    }),
-    supabase.from('ipad_history').insert({
+  steps.push(await addHistory({
+    ipad_id: ipad.id, event_type: 'verlustmeldung', status: statusSaved ? 'lost' : ipad.status,
+    assigned_to: assignedName(ipad), changed_by: adminName, changed_at: now,
+    notes: `Verlust gemeldet (Admin): ${date}`,
+  }));
+  if (statusSaved) {
+    steps.push(await addHistory({
       ipad_id: ipad.id, event_type: 'status_change', status: 'lost',
       changed_by: adminName, changed_at: now,
       notes: 'Status automatisch auf "Verloren" gesetzt durch Verlustmeldung',
-    }),
-  ]);
+    }));
+  }
 
   closeAdminModal();
-  renderIpadDetail();
+  await renderIpadDetail();
+  reportFailedSteps(steps);
 }
 
 // ─── Password card helper ─────────────────────────────────────────
