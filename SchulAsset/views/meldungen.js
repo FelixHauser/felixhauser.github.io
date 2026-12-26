@@ -277,7 +277,7 @@ async function downloadMeldung(type, index) {
         filed_at:          r.filed_at,
       });
     } else {
-      generateVerlustmeldung({
+      await generateVerlustmeldung({
         serial_number:        r.ipad?.serial_number,
         last_name:            r.ipad?.pupils?.last_name,
         first_name:           r.ipad?.pupils?.first_name,

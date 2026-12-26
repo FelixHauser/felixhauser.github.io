@@ -37,6 +37,7 @@ function checkContracts(root, { CONTRACT_VERSIONS, CURRENT_CONTRACT }, known) {
   if (!ids.includes(CURRENT_CONTRACT)) errors.push(`CURRENT_CONTRACT "${CURRENT_CONTRACT}" is not in CONTRACT_VERSIONS.`);
   for (const v of CONTRACT_VERSIONS) {
     if (!['x', 'y', 'width', 'height'].every(k => v.signature?.[k] > 0)) errors.push(`Version ${v.id} has no complete signature position.`);
+    if (!['x', 'y', 'width'].every(k => v.guardianName?.[k] > 0)) errors.push(`Version ${v.id} has no complete position for the parent's name (guardianName).`);
   }
   if (new Set(ids).size !== ids.length) errors.push('A version id appears twice in CONTRACT_VERSIONS.');
   for (const id of Object.keys(known)) {

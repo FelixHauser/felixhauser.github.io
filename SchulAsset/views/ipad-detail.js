@@ -271,7 +271,7 @@ async function downloadHistoryDoc(type, changedAt) {
 
       if (!row) { alert('Datensatz nicht gefunden.'); return; }
 
-      generateVerlustmeldung({
+      await generateVerlustmeldung({
         serial_number:        ipad.serial_number,
         last_name:            ipad.pupils?.last_name,
         first_name:           ipad.pupils?.first_name,
@@ -432,14 +432,18 @@ async function downloadCurrentLeihvertrag() {
   } catch (e) { alert('Download fehlgeschlagen: ' + (e.message || e)); }
 }
 
-function downloadCurrentUebergabe() {
+async function downloadCurrentUebergabe() {
   const ue = window._detailUebergabe;
-  if (ue) generateUebergabeprotokoll(ue);
+  if (!ue) return;
+  try { await generateUebergabeprotokoll(ue); }
+  catch (e) { alert('Download fehlgeschlagen: ' + (e.message || e)); }
 }
 
-function downloadCurrentRueckgabe() {
+async function downloadCurrentRueckgabe() {
   const rg = window._detailRueckgabe;
-  if (rg) generateRueckgabeprotokoll(rg);
+  if (!rg) return;
+  try { await generateRueckgabeprotokoll(rg); }
+  catch (e) { alert('Download fehlgeschlagen: ' + (e.message || e)); }
 }
 
 // ─── Action buttons ──────────────────────────────────────────

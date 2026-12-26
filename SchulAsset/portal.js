@@ -427,13 +427,18 @@ async function acceptTerms() {
 
 async function downloadLeihvertrag() {
   if (!_ipad) return;
+  // The portal only knows the contract of the current assignment, so the pupil is the right one.
+  await _download(() => generateLeihvertrag(_termsRow, _ipad.serial_number, _ipad.pupils));
+}
+
+// Makes a document and shows a message in the selected language if that fails.
+async function _download(makeDocument) {
   try {
-    // The portal only knows the contract of the current assignment, so the pupil is the right one.
-    await generateLeihvertrag(_termsRow, _ipad.serial_number, _ipad.pupils);
+    await makeDocument();
   } catch (e) {
     console.error('Download error:', e);
-    alert(e.code === 'unknown_contract'
-      ? t('portal.leihvertrag.noTemplate')
+    alert(e.code === 'unknown_contract' ? t('portal.leihvertrag.noTemplate')
+      : e.code === 'font'               ? t('portal.errorGeneric')
       : t('portal.downloadFailed') + '\n' + (e.message || e));
   }
 }
@@ -522,13 +527,7 @@ async function submitSchaden(event) {
 }
 
 async function downloadLastSchaden() {
-  if (!_lastSchadenData) return;
-  try {
-    await generateSchadenmeldung(_lastSchadenData);
-  } catch (e) {
-    console.error('Download error:', e);
-    alert(t('portal.errorGeneric'));
-  }
+  if (_lastSchadenData) await _download(() => generateSchadenmeldung(_lastSchadenData));
 }
 
 // ── Verlustmeldung ────────────────────────────────────────────────
@@ -628,8 +627,8 @@ async function submitVerlust(event) {
   successEl.hidden = false;
 }
 
-function downloadLastVerlust() {
-  if (_lastVerlustData) generateVerlustmeldung(_lastVerlustData);
+async function downloadLastVerlust() {
+  if (_lastVerlustData) await _download(() => generateVerlustmeldung(_lastVerlustData));
 }
 
 // ── Übergabeprotokoll / Rückgabeprotokoll ────────────────────────
@@ -713,12 +712,12 @@ async function confirmAcceptProtocol() {
   renderPortal(_termsRow);
 }
 
-function downloadUebergabe() {
-  if (_uebergabe) generateUebergabeprotokoll(_uebergabe);
+async function downloadUebergabe() {
+  if (_uebergabe) await _download(() => generateUebergabeprotokoll(_uebergabe));
 }
 
-function downloadRueckgabe() {
-  if (_rueckgabe) generateRueckgabeprotokoll(_rueckgabe);
+async function downloadRueckgabe() {
+  if (_rueckgabe) await _download(() => generateRueckgabeprotokoll(_rueckgabe));
 }
 
 // ── Helpers ───────────────────────────────────────────────────────

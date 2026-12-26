@@ -4,6 +4,8 @@
 // and downloads as .pdf.
 //
 // Verlustmeldung, Übergabeprotokoll, Rückgabeprotokoll: generated in-browser with jsPDF.
+//
+// All generate… functions are asynchronous and throw if the document could not be made.
 
 // ── Shared helpers ────────────────────────────────────────────────
 
@@ -19,6 +21,73 @@ function _dt(iso) {
 }
 
 
+// ── Font ──────────────────────────────────────────────────────────
+// The fonts built into PDF only know Western European letters (no ş, ğ, ı, Ł …). All documents
+// therefore use Liberation Sans from our own fonts/ folder, which looks like Arial. It is loaded
+// with the first document and kept until the page is closed. Without the font NO document is
+// made: a wrong name in a signed document is worse than an error message.
+
+const FONTKIT_URL = 'https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js';   // lets pdf-lib use own fonts
+const _pdfLoads = {};   // running or finished downloads by address
+
+// Runs `load` once per address; a failed download is forgotten, so the next click tries again.
+function _loadOnce(url, load) {
+  _pdfLoads[url] ??= load(url).catch(e => {
+    delete _pdfLoads[url];
+    console.error('[doc-generator] could not load', url, e);
+    throw Object.assign(new Error('Die Schrift für das PDF konnte nicht geladen werden. Bitte erneut versuchen.'), { code: 'font' });
+  });
+  return _pdfLoads[url];
+}
+
+// style: 'Regular' or 'Bold'. Returns the font file as an ArrayBuffer.
+function _loadFont(style) {
+  return _loadOnce(`fonts/LiberationSans-${style}.ttf`, async url => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.arrayBuffer();
+  });
+}
+
+function _loadFontkit() {
+  return _loadOnce(FONTKIT_URL, url => new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src     = url;
+    script.onload  = () => resolve(window.fontkit);
+    script.onerror = () => { script.remove(); reject(new Error('script not loaded')); };
+    document.head.appendChild(script);
+  }));
+}
+
+// Prepares a text for a PDF. hasLetter(codePoint) tells whether the font contains a letter.
+//   - split letters are joined (u + ¨ → ü, as in names from Mac files)
+//   - letters the font lacks (emoji, Arabic …) become an empty box
+function _pdfText(text, hasLetter) {
+  return [...text.normalize('NFC')
+    .replace(/\r\n?/g, '\n').replace(/\t/g, ' ')
+    .replace(/[\u200B-\u200F\uFE0E\uFE0F\u{1F3FB}-\u{1F3FF}]/gu, '')]   // invisible parts of emoji
+    .map(c => c === '\n' || hasLetter(c.codePointAt(0)) ? c : '□').join('');
+}
+
+// The same for all texts of a record; pictures (signature_url) stay as they are.
+function _pdfData(data, hasLetter) {
+  return Object.fromEntries(Object.entries(data).map(([key, value]) =>
+    [key, typeof value === 'string' && key !== 'signature_url' ? _pdfText(value, hasLetter) : value]));
+}
+
+// Opens a PDF template for pdf-lib together with the font.
+async function _openTemplate(url) {
+  const [response, fontkit, fontFile] = await Promise.all([fetch(url), _loadFontkit(), _loadFont('Regular')]);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+  const pdfDoc = await window.PDFLib.PDFDocument.load(await response.arrayBuffer());
+  pdfDoc.registerFontkit(fontkit);
+  const font    = await pdfDoc.embedFont(fontFile, { subset: true });   // only the used letters go into the file
+  const letters = new Set(font.getCharacterSet());
+  return { pdfDoc, form: pdfDoc.getForm(), font, hasLetter: code => letters.has(code) };
+}
+
+
 // ── Leihvertrag ───────────────────────────────────────────────────
 // Template: leihvertrag/<version>/vertrag.pdf (pdf-lib), always the version that was SIGNED.
 // Form field names:
@@ -31,8 +100,6 @@ function _dt(iso) {
 //                otherwise null. Used for older rows without a stored name.
 // Errors carry a code: 'unknown_contract' (no files for this version) or 'no_name'.
 async function generateLeihvertrag(terms, serialNumber, currentPupil) {
-  const { PDFDocument } = window.PDFLib;
-
   const contract = findContract(terms.terms_version);
   if (!contract) {
     throw Object.assign(new Error(`Für die Vertragsversion ${terms.terms_version} gibt es keine Vorlage.`), { code: 'unknown_contract' });
@@ -45,31 +112,41 @@ async function generateLeihvertrag(terms, serialNumber, currentPupil) {
     throw Object.assign(new Error('Bei diesem Vertrag ist kein Name gespeichert, und das iPad gehört inzwischen jemand anderem.'), { code: 'no_name' });
   }
 
-  const response = await fetch(contract.pdfUrl);
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const { pdfDoc, form, font, hasLetter } = await _openTemplate(contract.pdfUrl);
+  const lastPage = pdfDoc.getPages().at(-1);
+  const text     = value => _pdfText(value || '', hasLetter);
 
-  const pdfDoc = await PDFDocument.load(await response.arrayBuffer());
-  const form   = pdfDoc.getForm();
+  // The template repeats the parent's name just above "Unterschrift Schulleitung", where it looks
+  // like the school's signature. It is left out there and written at the family's line below.
+  _removeFieldFromPage(form, 'erz_first_name', lastPage);
+  _removeFieldFromPage(form, 'erz_last_name',  lastPage);
 
-  form.getTextField('last_name').setText(pupil.last_name       || '');
-  form.getTextField('first_name').setText(pupil.first_name     || '');
-  form.getTextField('address').setText(pupil.address           || '');
-  form.getTextField('school_name').setText(window.SCHOOL?.name || 'Martin Luther King Schule');
-  form.getTextField('erz_last_name').setText(terms.erz_last_name  || '');
-  form.getTextField('erz_first_name').setText(terms.erz_first_name || '');
-  form.getTextField('erz_address').setText(terms.erz_address    || '');
-  form.getTextField('seriual_number').setText(serialNumber || '');
+  form.getTextField('last_name').setText(text(pupil.last_name));
+  form.getTextField('first_name').setText(text(pupil.first_name));
+  form.getTextField('address').setText(text(pupil.address));
+  form.getTextField('school_name').setText(text(window.SCHOOL?.name || 'Martin Luther King Schule'));
+  form.getTextField('erz_last_name').setText(text(terms.erz_last_name));
+  form.getTextField('erz_first_name').setText(text(terms.erz_first_name));
+  form.getTextField('erz_address').setText(text(terms.erz_address));
+  form.getTextField('seriual_number').setText(text(serialNumber));
   form.getTextField('accepted_at').setText(_d(terms.accepted_at));
   // text_12ihoi = "Dieses Dokument wurde digital erstellt..." — keep pre-filled text, do not overwrite
 
+  form.updateFieldAppearances(font);
   form.flatten();
+
+  const guardian = text([terms.erz_first_name, terms.erz_last_name].filter(Boolean).join(' '));
+  if (guardian) {
+    const label = `(${guardian})`, place = contract.guardianName;
+    const size  = Math.min(9, 9 * place.width / font.widthOfTextAtSize(label, 9));   // smaller if too long
+    lastPage.drawText(label, { x: place.x, y: place.y, size, font });
+  }
 
   if (terms.signature_url) {
     try {
       const base64   = terms.signature_url.split(',')[1];
       const pngBytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
       const sigImage = await pdfDoc.embedPng(pngBytes);
-      const lastPage = pdfDoc.getPages().at(-1);
       const box  = contract.signature;
       const size = sigImage.scaleToFit(box.width, box.height);
       lastPage.drawImage(sigImage, { x: box.x, y: box.y, ...size });
@@ -89,6 +166,18 @@ async function generateLeihvertrag(terms, serialNumber, currentPupil) {
   URL.revokeObjectURL(a.href);
 }
 
+// A form field can appear at several places of a PDF. This removes it from one page only.
+function _removeFieldFromPage(form, name, page) {
+  const places = form.getTextField(name).acroField.Kids();   // undefined if there is only one place
+  const onPage = page.node.Annots();
+  for (let i = (places?.size() ?? 0) - 1; i >= 0; i--) {
+    const index = onPage?.indexOf(places.get(i)) ?? -1;
+    if (index < 0) continue;
+    onPage.remove(index);
+    places.remove(i);
+  }
+}
+
 
 // ── Schadenmeldung ────────────────────────────────────────────────
 // Template: document_templates/Schadensmeldung_fillable.pdf (pdf-lib)
@@ -99,20 +188,8 @@ async function generateLeihvertrag(terms, serialNumber, currentPupil) {
 //   "first_name_erz, last_name_erz; address_erz"
 
 async function generateSchadenmeldung(data) {
-  const { PDFDocument } = window.PDFLib;
-
-  let buffer;
-  try {
-    const response = await fetch('document_templates/Schadensmeldung_fillable.pdf');
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    buffer = await response.arrayBuffer();
-  } catch (e) {
-    console.error('[doc-generator] fetch failed:', e);
-    throw e;
-  }
-
-  const pdfDoc = await PDFDocument.load(buffer);
-  const form   = pdfDoc.getForm();
+  const { pdfDoc, form, font, hasLetter } = await _openTemplate('document_templates/Schadensmeldung_fillable.pdf');
+  data = _pdfData(data, hasLetter);
 
   const guardian = [
     [data.erz_first_name, data.erz_last_name].filter(Boolean).join(' '),
@@ -131,6 +208,7 @@ async function generateSchadenmeldung(data) {
   form.getTextField('perpetrator').setText(data.perpetrator || '');
   form.getTextField('first_name_erz, last_name_erz; address_erz').setText(guardian);
 
+  form.updateFieldAppearances(font);
   form.flatten();
   const pdfBytes = await pdfDoc.save();
   const blob = new Blob([pdfBytes], { type: 'application/pdf' });
@@ -146,11 +224,12 @@ async function generateSchadenmeldung(data) {
 
 // ── Verlustmeldung (jsPDF — in-site generated) ────────────────────
 
-function generateVerlustmeldung(data) {
-  const doc = _createPdf();
+async function generateVerlustmeldung(data) {
+  const doc = await _createPdf();
+  data = _pdfData(data, doc.hasLetter);
   let y = _drawHeader(doc, 'Verlustmeldung');
 
-  doc.setFont('helvetica', 'normal');
+  doc.setFont('LiberationSans', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(100, 100, 100);
   doc.text(`Marl, ${_d(data.filed_at)}`, 190, 20, { align: 'right' });
@@ -170,12 +249,12 @@ function generateVerlustmeldung(data) {
   y = _field(doc, 'Verlust bemerkt am',                _d(data.datum_bemerkt),  20, y);
   y = _field(doc, 'Aktenzeichen',                      data.police_report_number || '—', 20, y);
 
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('LiberationSans', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(120, 120, 120);
   doc.text('BESCHREIBUNG DER UMSTÄNDE', 20, y);
   y += 5;
-  doc.setFont('helvetica', 'normal');
+  doc.setFont('LiberationSans', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(30, 30, 30);
   const circLines = doc.splitTextToSize(data.circumstances || '—', 170);
@@ -183,12 +262,12 @@ function generateVerlustmeldung(data) {
   y += circLines.length * 4.5 + 6;
 
   if (data.notitzen) {
-    doc.setFont('helvetica', 'bold');
+    doc.setFont('LiberationSans', 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(120, 120, 120);
     doc.text('NOTIZEN', 20, y);
     y += 5;
-    doc.setFont('helvetica', 'normal');
+    doc.setFont('LiberationSans', 'normal');
     doc.setFontSize(10);
     doc.setTextColor(30, 30, 30);
     const notLines = doc.splitTextToSize(data.notitzen, 170);
@@ -204,7 +283,7 @@ function generateVerlustmeldung(data) {
   y = _field(doc, 'Name, Vorname', erzName, 20, y);
   y = _field(doc, 'Anschrift', data.erz_address || '—', 20, y);
 
-  doc.setFont('helvetica', 'italic');
+  doc.setFont('LiberationSans', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(140, 140, 140);
   doc.text('Bitte diese Verlustmeldung unverzüglich an die Schule weiterleiten.', 20, y + 2);
@@ -217,21 +296,36 @@ function generateVerlustmeldung(data) {
 
 // ── Übergabeprotokoll / Rückgabeprotokoll (jsPDF) ────────────────
 
-function _createPdf() {
+// New page with our font; doc.hasLetter(codePoint) tells whether the font contains a letter.
+async function _createPdf() {
+  const [regular, bold] = await Promise.all([_loadFont('Regular'), _loadFont('Bold')]);
   const { jsPDF } = window.jspdf;
-  return new jsPDF({ unit: 'mm', format: 'a4' });
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+
+  for (const [file, style] of [[regular, 'normal'], [bold, 'bold']]) {
+    let binary = '';   // jsPDF wants the file as text; in parts, because it is too long for one call
+    const bytes = new Uint8Array(file);
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    doc.addFileToVFS(`LiberationSans-${style}.ttf`, btoa(binary));
+    doc.addFont(`LiberationSans-${style}.ttf`, 'LiberationSans', style);
+  }
+
+  doc.setFont('LiberationSans', 'normal');
+  const letters = doc.getFont().metadata;
+  doc.hasLetter = code => letters.characterToGlyph(code) > 0;
+  return doc;
 }
 
 function _drawHeader(doc, title) {
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('LiberationSans', 'bold');
   doc.setFontSize(10);
   doc.setTextColor(40, 40, 40);
   doc.text('MARTIN-LUTHER-KING-SCHULE MARL', 20, 20);
-  doc.setFont('helvetica', 'normal');
+  doc.setFont('LiberationSans', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(100, 100, 100);
   doc.text('Bochumer Str. 190 · 45772 Marl', 20, 25);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('LiberationSans', 'bold');
   doc.setFontSize(18);
   doc.setTextColor(30, 30, 30);
   doc.text(title, 20, 38);
@@ -242,7 +336,7 @@ function _drawHeader(doc, title) {
 }
 
 function _section(doc, title, y) {
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('LiberationSans', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(100, 100, 100);
   doc.text(title.toUpperCase(), 20, y);
@@ -253,11 +347,11 @@ function _section(doc, title, y) {
 }
 
 function _field(doc, label, value, x, y) {
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('LiberationSans', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(120, 120, 120);
   doc.text(label.toUpperCase(), x, y);
-  doc.setFont('helvetica', 'normal');
+  doc.setFont('LiberationSans', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(30, 30, 30);
   const lines = doc.splitTextToSize(String(value || '—'), 170);
@@ -273,7 +367,7 @@ function _check(doc, x, y, checked, label) {
     doc.setFillColor(30, 120, 30);
     doc.rect(x + 0.8, y - 2.7, 2.4, 2.4, 'F');
   }
-  doc.setFont('helvetica', 'normal');
+  doc.setFont('LiberationSans', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(30, 30, 30);
   const lines = doc.splitTextToSize(label, 155);
@@ -283,15 +377,16 @@ function _check(doc, x, y, checked, label) {
 
 function _footer(doc, acceptedAt) {
   const y = 275;
-  doc.setFont('helvetica', 'italic');
+  doc.setFont('LiberationSans', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(150, 150, 150);
   doc.text('Dieses Dokument wurde digital erstellt und elektronisch akzeptiert.', 20, y);
   if (acceptedAt) doc.text('Datum: ' + _dt(acceptedAt), 20, y + 4.5);
 }
 
-function generateUebergabeprotokoll(data) {
-  const doc = _createPdf();
+async function generateUebergabeprotokoll(data) {
+  const doc = await _createPdf();
+  data = _pdfData(data, doc.hasLetter);
   let y = _drawHeader(doc, 'Übergabeprotokoll');
 
   y = _section(doc, 'Ausgabe', y);
@@ -302,7 +397,7 @@ function generateUebergabeprotokoll(data) {
   y = _field(doc, 'Seriennummer', data.serial_number, 20, y);
   y += 2;
   y = _section(doc, 'Ausstattung', y);
-  doc.setFont('helvetica', 'normal');
+  doc.setFont('LiberationSans', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(30, 30, 30);
   const equipLines = doc.splitTextToSize(
@@ -318,7 +413,7 @@ function generateUebergabeprotokoll(data) {
   y = _check(doc, 20, y, data.condition === 'mit_maengeln', 'Mit folgenden Mängeln:');
   if (data.condition === 'mit_maengeln' && data.maengel) {
     const ml = doc.splitTextToSize(data.maengel, 160);
-    doc.setFont('helvetica', 'normal');
+    doc.setFont('LiberationSans', 'normal');
     doc.setFontSize(9);
     doc.setTextColor(60, 60, 60);
     doc.text(ml, 27, y);
@@ -334,8 +429,9 @@ function generateUebergabeprotokoll(data) {
   doc.save(`Übergabeprotokoll_${data.serial_number}.pdf`);
 }
 
-function generateRueckgabeprotokoll(data) {
-  const doc = _createPdf();
+async function generateRueckgabeprotokoll(data) {
+  const doc = await _createPdf();
+  data = _pdfData(data, doc.hasLetter);
   let y = _drawHeader(doc, 'Rückgabeprotokoll');
 
   y = _section(doc, 'Annahme', y);
@@ -346,7 +442,7 @@ function generateRueckgabeprotokoll(data) {
   y = _field(doc, 'Seriennummer', data.serial_number, 20, y);
   y += 2;
   y = _section(doc, 'Ausstattung', y);
-  doc.setFont('helvetica', 'normal');
+  doc.setFont('LiberationSans', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(30, 30, 30);
   const retLines = doc.splitTextToSize(
@@ -362,19 +458,19 @@ function generateRueckgabeprotokoll(data) {
   y = _check(doc, 20, y, data.condition === 'defekt',       'Defekt (umgehende Meldung an das Amt für Schule und Sport)');
   if (data.condition !== 'ohne_maengel' && data.maengel) {
     const ml = doc.splitTextToSize(data.maengel, 160);
-    doc.setFont('helvetica', 'normal');
+    doc.setFont('LiberationSans', 'normal');
     doc.setFontSize(9);
     doc.setTextColor(60, 60, 60);
     doc.text(ml, 27, y);
     y += ml.length * 4.5 + 3;
   }
   if (data.condition === 'defekt' && data.defekt_beschreibung) {
-    doc.setFont('helvetica', 'bold');
+    doc.setFont('LiberationSans', 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(120, 120, 120);
     doc.text('BESCHREIBUNG DES DEFEKTS', 20, y);
     y += 5;
-    doc.setFont('helvetica', 'normal');
+    doc.setFont('LiberationSans', 'normal');
     doc.setFontSize(9);
     doc.setTextColor(60, 60, 60);
     const dl = doc.splitTextToSize(data.defekt_beschreibung, 170);

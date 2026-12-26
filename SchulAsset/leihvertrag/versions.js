@@ -8,7 +8,8 @@
 // HOW TO PUBLISH A NEW VERSION
 //   1. Create a new folder with both files. NEVER change the files of an existing version:
 //      families have signed exactly that text.
-//   2. Add a line at the end of CONTRACT_VERSIONS and set CURRENT_CONTRACT to its id.
+//   2. Add an entry at the end of CONTRACT_VERSIONS (with the two positions explained there)
+//      and set CURRENT_CONTRACT to its id.
 //   3. Read the text on the screen against the PDF once.
 //   4. Run ./bump-version.sh (it checks the files and protects the new version), then push.
 // Families who already signed keep their version. A new assignment is signed under the current one.
@@ -18,7 +19,13 @@ const CONTRACT_VERSIONS = [
   // signature = where the signatures go on the LAST page of the PDF: the free space above the line
   //             "Unterschrift Schüler/in und Erziehungsberechtigte", in points (1/72 inch) from the
   //             bottom left corner of the page. The image is fitted into it without distortion.
-  { id: '2.1_2025', usedSince: '2026-12-26', signature: { x: 170, y: 237, width: 370, height: 62 } },
+  // guardianName = where the parent's name goes on the LAST page: next to that same line's label.
+  //                x and y = start of the text, width = free space (a longer name is printed smaller).
+  {
+    id: '2.1_2025', usedSince: '2026-12-26',
+    signature:    { x: 170, y: 237, width: 370, height: 62 },
+    guardianName: { x: 285, y: 226, width: 255 },
+  },
 ];
 
 const CURRENT_CONTRACT = '2.1_2025';
