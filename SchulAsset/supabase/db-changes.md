@@ -153,3 +153,25 @@ ALTER TABLE public.staff  DROP COLUMN is_active, DROP COLUMN inactive_since;
 **Setting:** Studio → Authentication → URL Configuration: Site URL `https://barretina-software.de/SchulAsset/login.html`; Redirect URLs `https://barretina-software.de/SchulAsset/**`. When the app moves to the school's hosting, change both to the new address.
 
 **Rollback:** Site URL back to `http://localhost:3000`, remove the redirect URL (the reset link then no longer works).
+
+## 2026-12-26 — pupil's name and address stored with each signed Leihvertrag
+
+**Why:** OpenSpec change `version-leihvertrag`. The signed PDF is generated from the stored record. Without the name, an old contract was filled with the name of the pupil who has the iPad now. Existing rows keep empty columns. No new policy: a portal login may already insert its own row.
+
+```sql
+ALTER TABLE public.terms_acceptance
+  ADD COLUMN pupil_first_name text,
+  ADD COLUMN pupil_last_name  text,
+  ADD COLUMN pupil_address    text;
+```
+
+**Check afterwards** (must list three rows):
+```sql
+SELECT column_name FROM information_schema.columns
+WHERE table_schema = 'public' AND table_name = 'terms_acceptance' AND column_name LIKE 'pupil_%';
+```
+
+**Rollback** (deletes the stored names):
+```sql
+ALTER TABLE public.terms_acceptance DROP COLUMN pupil_first_name, DROP COLUMN pupil_last_name, DROP COLUMN pupil_address;
+```

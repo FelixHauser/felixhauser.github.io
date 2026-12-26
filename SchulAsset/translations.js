@@ -63,6 +63,10 @@ const TRANSLATIONS = {
         },
       },
       leihvertrag: {
+        openPdf:        'Vertrag als PDF ansehen',
+        signBoth:       'Bitte unterschreiben Sie beide in diesem Feld: links der Schüler / die Schülerin, rechts ein/e Erziehungsberechtigte/r.',
+        loadFailed:     'Der Vertragstext konnte nicht geladen werden. Bitte prüfen Sie die Internetverbindung und öffnen Sie den Vertrag noch einmal.',
+        noTemplate:     'Für diese Version des Leihvertrags gibt es keine Vorlage. Bitte wenden Sie sich an die Schule.',
         guardianSection:'Erziehungsberechtigte/r',
         guardianHint:   'Nur ausfüllen, falls abweichend vom Schüler / der Schülerin.',
         erzFirstName:   'Vorname',
@@ -215,6 +219,10 @@ const TRANSLATIONS = {
         },
       },
       leihvertrag: {
+        openPdf:        'View the agreement as a PDF',
+        signBoth:       'Please both sign in this box: the pupil on the left, a parent or guardian on the right.',
+        loadFailed:     'The agreement could not be loaded. Please check your internet connection and open it again.',
+        noTemplate:     'There is no template for this version of the loan agreement. Please contact the school.',
         guardianSection:'Parent / Guardian',
         guardianHint:   'Only fill in if different from the pupil\'s details.',
         erzFirstName:   'First name',
@@ -367,6 +375,10 @@ const TRANSLATIONS = {
         },
       },
       leihvertrag: {
+        openPdf:        'Sözleşmeyi PDF olarak görüntüle',
+        signBoth:       'Lütfen ikiniz de bu alana imza atın: solda öğrenci, sağda veli.',
+        loadFailed:     'Sözleşme metni yüklenemedi. Lütfen internet bağlantınızı kontrol edip sözleşmeyi tekrar açın.',
+        noTemplate:     'Ödünç sözleşmesinin bu sürümü için şablon bulunmuyor. Lütfen okula başvurun.',
         guardianSection:'Veli / Yasal Temsilci',
         guardianHint:   'Yalnızca öğrenciden farklıysa doldurun.',
         erzFirstName:   'Ad',

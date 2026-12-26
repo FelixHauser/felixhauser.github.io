@@ -75,6 +75,7 @@ const ADMIN_PANEL_SECTIONS = [
     title: 'Schule',
     render: () => {
       const s = window.SCHOOL || {};
+      const contract = findContract(CURRENT_CONTRACT);
       return `
         <div class="detail-card">
           <div class="detail-field"><span>Name</span><strong>${escapeHtml(s.name || '–')}</strong></div>
@@ -83,10 +84,15 @@ const ADMIN_PANEL_SECTIONS = [
           <div class="detail-field"><span>Logo</span>
             <img src="${escapeHtml(s.logo || '')}" alt="" class="panel-logo-preview">
           </div>
+          <div class="detail-field"><span>Leihvertrag</span>
+            <span><strong>Version ${escapeHtml(contract.id)}</strong> · seit ${formatDate(contract.usedSince)} ·
+              <a href="${escapeHtml(contract.pdfUrl)}" target="_blank" rel="noopener">PDF ansehen</a></span>
+          </div>
         </div>
         <p class="panel-hint">Diese Werte stehen in der Datei <code>school-config.js</code>.
           Zum Ändern die Datei bearbeiten bzw. die Logo-Datei ersetzen, dann
-          <code>./bump-version.sh</code> ausführen und hochladen.</p>`;
+          <code>./bump-version.sh</code> ausführen und hochladen. Eine neue Version des Leihvertrags
+          wird in <code>leihvertrag/versions.js</code> eingetragen (Anleitung dort).</p>`;
     },
   },
   {

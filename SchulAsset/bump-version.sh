@@ -11,6 +11,9 @@
 set -e
 cd "$(dirname "$0")"
 
+# Stop if a published version of the Leihvertrag was changed (see check-contract.js).
+node check-contract.js
+
 PAGES="login.html portal.html admin.html lookup.html password.html datenschutz.html impressum.html"
 
 # Find the version currently in use (first ?v=... found in the pages).

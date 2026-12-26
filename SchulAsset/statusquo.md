@@ -107,7 +107,9 @@ SchulAsset/
     staff-detail.js              — staff info (editable) + current iPad
     meldungen.js                 — Pending view (4 tabs: Schäden, Verlust, Übergabe, Rückgabe)
     activity.js                  — Last activity view (last 50 ipad_history entries)
-  document_templates/            — fillable PDF templates used at runtime (Leihvertrag_2.1_fillable.pdf, Schadensmeldung_fillable.pdf)
+  leihvertrag/                   — contract versions: versions.js (list, current one, how to add one), <id>/vertrag.md + vertrag.pdf, checksums.json
+  contract-text.js               — shows vertrag.md as HTML; check-contract.js protects published versions (run by bump-version.sh)
+  document_templates/            — fillable PDF template of the Schadensmeldung
   supabase/functions/            — Edge Function source (create-ipad-account)
   mlks_logo.png                  — school logo (used in login card + portal header)
   CLAUDE.md                      — project instructions for coding agent
@@ -198,7 +200,7 @@ python3 -m http.server 8080
 Both documents now use **pdf-lib** to fill PDF form templates in the browser and download as `.pdf`.
 
 - **Schadenmeldung** → `document_templates/Schadensmeldung_fillable.pdf`
-- **Leihvertrag** → `document_templates/Leihvertrag_2.1_fillable.pdf`
+- **Leihvertrag** → `leihvertrag/<version>/vertrag.pdf` (since session 18)
 
 pdf-lib loaded via CDN in `admin.html` and `portal.html`. `generateLeihvertrag()` and `generateSchadenmeldung()` in `doc-generator.js` updated accordingly. docxtemplater and the old .docx templates have been removed.
 
@@ -510,3 +512,11 @@ The earlier rule "no hard deletes" is relaxed for old data, as a **manual, per-i
 - **No open OpenSpec change.** Next candidates (TODO.md, Priority 3): editable, versioned Leihvertrag (before the first real family signs); manual export + delete of old data; school-year bulk actions.
 - **Browser tests:** Claude runs them itself with Playwright (its Firefox is called "Nightly", in `~/Library/Caches/ms-playwright`; scripts live in a temporary folder, not in the repo), against a simulated Supabase. For the real project the user signs in once in that window; never ask for passwords.
 - **Before the pilot:** file one report with a real pupil login. **Before go-live:** remove test data, incl. "ZZ Test Passwort …".
+
+## OpenSpec change `version-leihvertrag` (implemented 2026-12-26; SQL run in Supabase; not archived)
+- **Before:** families saw a five-point placeholder, their signature went onto the real four-page contract; every signature was stored as "1.0"; a contract downloaded from the history carried the name of the pupil who has the iPad now.
+- **Now:** the portal shows the full text of the current version (`loadContract()`), stores its id and the pupil's name and address with the signature, and every download uses the signed version and the stored data (`generateLeihvertrag(terms, serialNumber, currentPupil)`).
+- **New contract version:** follow the steps at the top of `leihvertrag/versions.js`. Never change the files of a published version; `bump-version.sh` stops if that happens.
+- **Decisions (Marçal):** one signature field is enough, pupil and parent both sign in it (instruction above the field; not checked by the app); families who signed keep their version; every new assignment, also a replacement iPad, is read and signed under the current version.
+- **Test rows with version "1.0"** cannot be downloaded any more ("keine Vorlage").
+- **Found, not fixed yet:** (1) PDFs fail for names with letters outside Western European script (ş, ğ, ı, İ, Ł …): Leihvertrag and Schadenmeldung via pdf-lib ("WinAnsi cannot encode"), and the jsPDF documents need checking. (2) Schadenmeldung / Verlustmeldung downloads from the history also use the current pupil and guardian. (3) On narrow phones the portal header is about 18 px too wide.

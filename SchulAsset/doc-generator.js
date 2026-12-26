@@ -20,48 +20,59 @@ function _dt(iso) {
 
 
 // ── Leihvertrag ───────────────────────────────────────────────────
-// Template: document_templates/Leihvertrag_2.1_fillable.pdf (pdf-lib)
+// Template: leihvertrag/<version>/vertrag.pdf (pdf-lib), always the version that was SIGNED.
 // Form field names:
 //   last_name, first_name, address, school_name (hardcoded),
 //   erz_last_name, erz_first_name, erz_address,
 //   seriual_number (typo in PDF), accepted_at, text_12ihoi (Marl, den date)
-
-async function generateLeihvertrag(data) {
+//
+// terms        = the terms_acceptance row (version, names, guardian, signature)
+// currentPupil = the pupil of the iPad, ONLY if the contract belongs to the current assignment,
+//                otherwise null. Used for older rows without a stored name.
+// Errors carry a code: 'unknown_contract' (no files for this version) or 'no_name'.
+async function generateLeihvertrag(terms, serialNumber, currentPupil) {
   const { PDFDocument } = window.PDFLib;
 
-  let buffer;
-  try {
-    const response = await fetch('document_templates/Leihvertrag_2.1_fillable.pdf');
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    buffer = await response.arrayBuffer();
-  } catch (e) {
-    console.error('[doc-generator] fetch failed:', e);
-    throw e;
+  const contract = findContract(terms.terms_version);
+  if (!contract) {
+    throw Object.assign(new Error(`Für die Vertragsversion ${terms.terms_version} gibt es keine Vorlage.`), { code: 'unknown_contract' });
   }
 
-  const pdfDoc = await PDFDocument.load(buffer);
+  const pupil = terms.pupil_last_name
+    ? { first_name: terms.pupil_first_name, last_name: terms.pupil_last_name, address: terms.pupil_address }
+    : currentPupil;
+  if (!pupil) {
+    throw Object.assign(new Error('Bei diesem Vertrag ist kein Name gespeichert, und das iPad gehört inzwischen jemand anderem.'), { code: 'no_name' });
+  }
+
+  const response = await fetch(contract.pdfUrl);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+  const pdfDoc = await PDFDocument.load(await response.arrayBuffer());
   const form   = pdfDoc.getForm();
 
-  form.getTextField('last_name').setText(data.last_name       || '');
-  form.getTextField('first_name').setText(data.first_name     || '');
-  form.getTextField('address').setText(data.address           || '');
+  form.getTextField('last_name').setText(pupil.last_name       || '');
+  form.getTextField('first_name').setText(pupil.first_name     || '');
+  form.getTextField('address').setText(pupil.address           || '');
   form.getTextField('school_name').setText(window.SCHOOL?.name || 'Martin Luther King Schule');
-  form.getTextField('erz_last_name').setText(data.erz_last_name  || '');
-  form.getTextField('erz_first_name').setText(data.erz_first_name || '');
-  form.getTextField('erz_address').setText(data.erz_address    || '');
-  form.getTextField('seriual_number').setText(data.serial_number || '');
-  form.getTextField('accepted_at').setText(_d(data.accepted_at));
+  form.getTextField('erz_last_name').setText(terms.erz_last_name  || '');
+  form.getTextField('erz_first_name').setText(terms.erz_first_name || '');
+  form.getTextField('erz_address').setText(terms.erz_address    || '');
+  form.getTextField('seriual_number').setText(serialNumber || '');
+  form.getTextField('accepted_at').setText(_d(terms.accepted_at));
   // text_12ihoi = "Dieses Dokument wurde digital erstellt..." — keep pre-filled text, do not overwrite
 
   form.flatten();
 
-  if (data.signature_url) {
+  if (terms.signature_url) {
     try {
-      const base64   = data.signature_url.split(',')[1];
+      const base64   = terms.signature_url.split(',')[1];
       const pngBytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
       const sigImage = await pdfDoc.embedPng(pngBytes);
       const lastPage = pdfDoc.getPages().at(-1);
-      lastPage.drawImage(sigImage, { x: 30, y: 50, width: 140, height: 45 });
+      const box  = contract.signature;
+      const size = sigImage.scaleToFit(box.width, box.height);
+      lastPage.drawImage(sigImage, { x: box.x, y: box.y, ...size });
     } catch (e) {
       console.warn('[doc-generator] signature embed failed:', e);
     }
@@ -71,7 +82,7 @@ async function generateLeihvertrag(data) {
   const blob = new Blob([pdfBytes], { type: 'application/pdf' });
   const a    = document.createElement('a');
   a.href     = URL.createObjectURL(blob);
-  a.download = `Leihvertrag_${data.serial_number}.pdf`;
+  a.download = `Leihvertrag_${serialNumber}.pdf`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

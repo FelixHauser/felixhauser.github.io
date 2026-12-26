@@ -466,21 +466,27 @@ body {
 
 /* ---- Terms text ---- */
 
-.terms-text p,
-.terms-text ol {
+.terms-text {
+  max-height: 55vh;             /* the contract has four pages: it scrolls inside the dialog */
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
   font-size: 0.875rem;
   color: var(--text-secondary);
   line-height: 1.6;
-  margin-bottom: 0.85rem;
+  overflow-wrap: anywhere;
 }
 
-.terms-text ol {
-  padding-left: 1.25rem;
-}
+.terms-text h3 { font-size: 1.05rem; color: var(--text-primary); margin-bottom: 0.4rem; }
+.terms-text h4 { font-size: 0.92rem; color: var(--text-primary); margin: 1.2rem 0 0.5rem; }
+.terms-text p  { margin-bottom: 0.6rem; }
+.terms-text ul { padding-left: 2.9rem; margin-bottom: 0.6rem; }
 
-.terms-text li {
-  margin-bottom: 0.5rem;
-}
+.terms-point { display: flex; gap: 0.5rem; }
+.terms-point span:first-child { flex: 0 0 1.9rem; }
+
+.terms-meta { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.6rem; }
 
 /* =========================================================
    Form elements (inside modals)
@@ -873,6 +879,15 @@ body {
   color: var(--text-secondary);
   line-height: 1.5;
   margin-bottom: 1rem;
+}
+
+/* Leihvertrag only: pupil and parent sign in the same box */
+.sig-both {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.5;
+  margin-bottom: 0.6rem;
 }
 
 .sig-wrapper {

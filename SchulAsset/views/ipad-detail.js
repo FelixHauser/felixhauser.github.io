@@ -221,27 +221,20 @@ async function downloadHistoryDoc(type, changedAt) {
 
   try {
     if (type === 'terms_accepted') {
-      // Use the specific terms row that matches this history entry.
+      // The contract that matches this history entry, never another one.
       const { data: row } = await supabase
         .from('terms_acceptance')
-        .select('accepted_at, terms_version, erz_first_name, erz_last_name, erz_address, signature_url')
+        .select('*')
         .eq('ipad_id', ipad.id)
         .eq('accepted_at', changedAt)
         .maybeSingle();
+      if (!row) { alert('Datensatz nicht gefunden.'); return; }
 
-      const t = row || terms;
-      await generateLeihvertrag({
-        first_name:     ipad.pupils?.first_name,
-        last_name:      ipad.pupils?.last_name,
-        address:        ipad.pupils?.address,
-        serial_number:  ipad.serial_number,
-        erz_first_name: t?.erz_first_name,
-        erz_last_name:  t?.erz_last_name,
-        erz_address:    t?.erz_address,
-        accepted_at:    t?.accepted_at,
-        terms_version:  t?.terms_version,
-        signature_url:  t?.signature_url,
-      });
+      // Does it belong to the pupil who has the iPad now? Only then may that name be used
+      // for an old row without a stored name.
+      const isCurrent = !row.invalidated_at && !!ipad.assigned_pupil_id
+        && new Date(row.accepted_at) >= new Date(ipad.assigned_date);
+      await generateLeihvertrag(row, ipad.serial_number, isCurrent ? ipad.pupils : null);
 
     } else if (type === 'schadenmeldung') {
       const { data: row } = await supabase
@@ -434,18 +427,8 @@ async function downloadCurrentLeihvertrag() {
   const terms = window._detailTerms;
   if (!terms) return;
   try {
-    await generateLeihvertrag({
-      first_name:     ipad.pupils?.first_name,
-      last_name:      ipad.pupils?.last_name,
-      address:        ipad.pupils?.address,
-      serial_number:  ipad.serial_number,
-      erz_first_name: terms.erz_first_name,
-      erz_last_name:  terms.erz_last_name,
-      erz_address:    terms.erz_address,
-      accepted_at:    terms.accepted_at,
-      terms_version:  terms.terms_version,
-      signature_url:  terms.signature_url,
-    });
+    // _detailTerms is the active contract, so it belongs to the current pupil.
+    await generateLeihvertrag(terms, ipad.serial_number, ipad.pupils);
   } catch (e) { alert('Download fehlgeschlagen: ' + (e.message || e)); }
 }
 

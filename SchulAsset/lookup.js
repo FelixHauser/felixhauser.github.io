@@ -40,7 +40,7 @@ const DAMAGE_LABELS    = { screen: 'Display', water: 'Wasserschaden', other: 'So
 const CONDITION_LABELS = { neuwertig: 'Neuwertig', ohne_maengel: 'Ohne Mängel', mit_maengeln: 'Mit Mängeln' };
 
 // The blank contract (the current template — not necessarily the version the family signed).
-const LEIHVERTRAG_TEMPLATE = 'document_templates/Leihvertrag_2.1_fillable.pdf';
+const LEIHVERTRAG_TEMPLATE = findContract(CURRENT_CONTRACT).pdfUrl;
 
 // ---- State ----
 

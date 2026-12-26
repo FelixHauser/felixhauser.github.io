@@ -9,6 +9,7 @@ let _lastSchadenData = null;
 let _lastVerlustData = null;
 let _sigPads         = {};
 let _pendingAccept   = null;
+let _shownContract   = null;    // contract version whose text is on the screen; null = nothing to sign
 let _showSavedNotice = false;   // a follow-up step failed: show the notice on the main screen
 
 const STATUS_COLORS = {
@@ -101,7 +102,7 @@ async function initPortal() {
   // Fetch terms acceptance (includes guardian fields and signature).
   const { data: termsRow } = await supabase
     .from('terms_acceptance')
-    .select('accepted_at, terms_version, erz_first_name, erz_last_name, erz_address, signature_url')
+    .select('accepted_at, terms_version, pupil_first_name, pupil_last_name, pupil_address, erz_first_name, erz_last_name, erz_address, signature_url')
     .eq('ipad_id', ipad.id)
     .is('invalidated_at', null)
     .order('accepted_at', { ascending: false })
@@ -318,7 +319,50 @@ function _renderStep(step) {
 
 // ── Terms / Leihvertrag ───────────────────────────────────────────
 
+// Loads the text of the current version into the dialog. Signing is only possible once it is shown.
+async function loadContract() {
+  const contract = findContract(CURRENT_CONTRACT);
+  const textEl   = document.getElementById('terms-text');
+  const errorEl  = document.getElementById('terms-load-error');
+  const btn      = document.getElementById('terms-accept-btn');
+
+  _shownContract  = null;
+  btn.disabled    = true;
+  btn.textContent = t('portal.termsAcceptBtn');
+  errorEl.hidden  = true;
+  document.getElementById('terms-meta').hidden = true;
+  textEl.hidden      = false;
+  textEl.textContent = t('portal.loading');
+
+  try {
+    const response = await fetch(contract.textUrl);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const pupil = _ipad.pupils || {};
+    textEl.innerHTML = contractTextToHtml(await response.text(), {
+      schueler:     [pupil.last_name, pupil.first_name].filter(Boolean).join(', ') || '—',
+      adresse:      pupil.address || '—',
+      schule:       window.SCHOOL?.name || '—',
+      seriennummer: _ipad.serial_number,
+      erziehungsberechtigte: '(Ihre Angaben unter dem Vertrag)',   // the contract is German only
+    });
+    textEl.scrollTop = 0;
+  } catch (e) {
+    console.error('Contract text could not be loaded:', e);
+    textEl.hidden       = true;
+    errorEl.textContent = t('portal.leihvertrag.loadFailed');
+    errorEl.hidden      = false;
+    return;
+  }
+
+  document.getElementById('terms-version').textContent = `Version ${contract.id}`;
+  document.getElementById('terms-pdf-link').href       = contract.pdfUrl;
+  document.getElementById('terms-meta').hidden         = false;
+  _shownContract = contract;
+  btn.disabled   = false;
+}
+
 async function acceptTerms() {
+  if (!_shownContract) return;   // never sign a text that was not shown
   const sigDataUrl = _getSigDataUrl('terms');
   const sigErrorEl = document.getElementById('terms-sig-error');
   if (!sigDataUrl) {
@@ -338,17 +382,23 @@ async function acceptTerms() {
 
   const now = new Date().toISOString();
 
+  // What was signed, by whom: the version on the screen and the pupil's data as they are now.
+  // The signed PDF is made from exactly these values, also years later.
+  const signed = {
+    accepted_at:      now,
+    terms_version:    _shownContract.id,
+    pupil_first_name: _ipad.pupils?.first_name || null,
+    pupil_last_name:  _ipad.pupils?.last_name  || null,
+    pupil_address:    _ipad.pupils?.address    || null,
+    erz_first_name:   erzFirst || null,
+    erz_last_name:    erzLast  || null,
+    erz_address:      erzAddr  || null,
+    signature_url:    sigDataUrl,
+  };
+
   const { error: termsError } = await supabase
     .from('terms_acceptance')
-    .insert({
-      ipad_id:        _ipad.id,
-      accepted_at:    now,
-      terms_version:  '1.0',
-      erz_first_name: erzFirst    || null,
-      erz_last_name:  erzLast     || null,
-      erz_address:    erzAddr     || null,
-      signature_url:  sigDataUrl,
-    });
+    .insert({ ipad_id: _ipad.id, ...signed });
 
   if (termsError) {
     btn.disabled    = false;
@@ -365,17 +415,10 @@ async function acceptTerms() {
     assigned_to: _pupilName,
     changed_by:  _pupilName,
     changed_at:  now,
-    notes:       'Leihvertrag v1.0 akzeptiert (Schülerportal)',
+    notes:       `Leihvertrag ${signed.terms_version} akzeptiert (Schülerportal)`,
   });
 
-  _termsRow = {
-    accepted_at:    now,
-    terms_version:  '1.0',
-    erz_first_name: erzFirst    || null,
-    erz_last_name:  erzLast     || null,
-    erz_address:    erzAddr     || null,
-    signature_url:  sigDataUrl,
-  };
+  _termsRow = signed;
 
   if (!historyStep.ok) _showSavedNotice = true;
   closeModal('terms-modal');
@@ -385,21 +428,13 @@ async function acceptTerms() {
 async function downloadLeihvertrag() {
   if (!_ipad) return;
   try {
-    await generateLeihvertrag({
-      first_name:     _ipad.pupils?.first_name,
-      last_name:      _ipad.pupils?.last_name,
-      address:        _ipad.pupils?.address,
-      serial_number:  _ipad.serial_number,
-      erz_first_name: _termsRow?.erz_first_name,
-      erz_last_name:  _termsRow?.erz_last_name,
-      erz_address:    _termsRow?.erz_address,
-      accepted_at:    _termsRow?.accepted_at,
-      terms_version:  _termsRow?.terms_version,
-      signature_url:  _termsRow?.signature_url,
-    });
+    // The portal only knows the contract of the current assignment, so the pupil is the right one.
+    await generateLeihvertrag(_termsRow, _ipad.serial_number, _ipad.pupils);
   } catch (e) {
     console.error('Download error:', e);
-    alert(t('portal.downloadFailed') + '\n' + (e.message || e));
+    alert(e.code === 'unknown_contract'
+      ? t('portal.leihvertrag.noTemplate')
+      : t('portal.downloadFailed') + '\n' + (e.message || e));
   }
 }
 
@@ -721,6 +756,7 @@ function openModal(id) {
   modal.hidden = false;
   applyTranslations();
   if (id === 'terms-modal') {
+    loadContract();
     setTimeout(() => _openSigPad('terms-sig-canvas', 'terms'), 50);
   }
 }
