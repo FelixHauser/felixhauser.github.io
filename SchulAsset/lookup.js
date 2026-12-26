@@ -107,6 +107,12 @@ async function initLookup() {
     return;
   }
 
+  // A generated password has to be changed first, also when this address is opened directly.
+  if (mustChangePassword(session.user, roleRow.role)) {
+    window.location.href = 'password.html';
+    return;
+  }
+
   document.getElementById('lookup-user').textContent = session.user.email;
 
   const input = document.getElementById('lookup-input');

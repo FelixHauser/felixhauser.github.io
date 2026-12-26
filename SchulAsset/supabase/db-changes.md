@@ -138,3 +138,10 @@ ALTER TABLE public.staff  DROP COLUMN is_active, DROP COLUMN inactive_since;
 
 **Tested (2026-11-16):** all actions from the Lehrkraft page, the Lehrkräfte list (sorting, batch), the Admins page, "nicht aktiv" locking by hand and by CSV, lock of a teacher with an open session (refused by the lookup functions).
 
+## 2026-12-26 — generated passwords are marked "must change" (Edge Functions only, no SQL)
+
+**Why:** OpenSpec change `change-own-password`. New logins and passwords set by an admin get `user_metadata.must_change_password = true`; the app then asks for an own password at the next sign-in and removes the mark.
+
+**Deploy:** Studio → Edge Functions → `create-staff-account` and `manage-staff-account`: replace the code with `supabase/functions/<name>/index.ts` → Deploy. The app also works with the old versions; the change is then only not forced.
+
+**Rollback:** redeploy the previous files (`git show f23a516:SchulAsset/supabase/functions/<name>/index.ts`). A mark that is left over does no harm.

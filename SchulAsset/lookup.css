@@ -42,6 +42,15 @@ body.lookup-body {
   padding: 0.38rem 0.75rem;
   cursor: pointer;
   flex-shrink: 0;
+  text-decoration: none;      /* also used for the link "Passwort ändern" */
+}
+
+/* Phones: title and e-mail address make room for the two buttons. */
+@media (max-width: 520px) {
+  .lookup-title,
+  .lookup-user    { display: none; }
+  .lookup-logo    { height: 22px; margin-right: auto; }
+  .lookup-logout  { padding: 0.38rem 0.55rem; }
 }
 
 .lookup-main {

@@ -27,6 +27,8 @@
   yourself (finished work, ticked tasks) can stay as a short summary.
 - **I test in Firefox.** Write all browser steps (developer tools, menus, shortcuts) for
   Firefox on the Mac, never for Chrome.
+- **We stay on the free Supabase plan.** Never suggest a paid plan. Work with what the free
+  plan offers and look for solutions within it.
 
 ---
 

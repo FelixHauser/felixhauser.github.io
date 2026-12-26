@@ -216,6 +216,7 @@ body {
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
   text-align: left;
+  text-decoration: none;      /* also used for the link "Passwort ändern" */
 }
 
 .logout-btn:hover {

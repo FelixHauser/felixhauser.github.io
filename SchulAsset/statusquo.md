@@ -1,6 +1,6 @@
 # SchulAsset — Status Quo & Road Map
 
-Last updated: 2026-12-26 (session 18 — failed follow-up steps are checked, retried and reported)
+Last updated: 2026-12-26 (session 18 — failed follow-up steps are reported; page "Passwort ändern")
 
 ---
 
@@ -87,6 +87,8 @@ Buttons are contextual — only shown when relevant to the current iPad state:
 SchulAsset/
   login.html / login.css         — login page (school logo, medium blue bg)
   auth.js                        — login logic, role detection, routing
+  password.html / password.js    — teachers and admins change their own password (German only)
+  account-pages.js               — target page per role, "must change password" mark, minimum length
   supabase-client.js             — Supabase client (credentials hardcoded, anon key, safe)
   translations.js                — i18n: DE (default), EN, TR; covers login + full portal
   doc-generator.js               — document generation: pdf-lib fills PDF form templates for Leihvertrag + Schadenmeldung; jsPDF builds Verlustmeldung, Übergabeprotokoll, Rückgabeprotokoll. Loaded in both portal.html and admin.html.
@@ -497,3 +499,9 @@ The earlier rule "no hard deletes" is relaxed for old data, as a **manual, per-i
 ## Where to continue (session 18)
 - **No open OpenSpec change.** Before the pilot, file one report with a real pupil login (see "Not tested" above).
 - Next candidates: "Passwort ändern" page; editable, versioned Leihvertrag; manual export + delete of old data.
+
+## OpenSpec change `change-own-password` (implemented 2026-12-26; both Edge Functions redeployed; not archived)
+- **`password.html`** for teachers and admins (links in the admin sidebar and on the lookup page): current password (checked by signing in again), new password twice, at least 10 characters (`MIN_PASSWORD_LENGTH` in `account-pages.js`, also used by the reset step). Ends the sessions on other devices.
+- **Forced change:** `create-staff-account` and `manage-staff-account` (`reset_password`) set `user_metadata.must_change_password`. `login.html`, `admin.html` and `lookup.html` send marked people to `password.html`; saving removes the mark. It is a reminder, not a security barrier: people can edit their own metadata.
+- **Fixed: "Passwort vergessen?" never worked.** The link's session was ignored (`detectSessionInUrl: false`), so saving ended with "Auth session missing". `auth.js` now passes it to `setSession()` (`_openResetLink`); an expired link shows a message.
+- **Tested:** 31 automated tests in Firefox (Playwright) with a simulated sign-in service. On the real project: first sign-in, forced change, wrong password and "Neues Passwort setzen" tested. Open: the reset link with a real e-mail (task 5.4). Test entry "ZZ Test Passwort …" (nicht aktiv, no login) can go with the other test data.

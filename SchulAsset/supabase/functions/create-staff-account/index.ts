@@ -12,6 +12,7 @@
 //   - Addresses ending in @schulasset.local belong to the iPad portal and are refused.
 //   - staff_id (optional) links the new login to a Lehrkraft; only for the role teacher.
 //   - If a step after creating the user fails, the user is deleted again (no half-made accounts).
+//   - Every new login is marked `must_change_password` (OpenSpec change `change-own-password`).
 //   - Passwords come from crypto.getRandomValues, are returned once and are never stored or logged.
 //
 // Deploy: paste into Supabase Studio → Edge Functions → create-staff-account → Deploy.
@@ -87,6 +88,8 @@ async function createOne(adminClient: any, entry: Entry): Promise<Result> {
   const password = generatePassword()
   const { data: created, error: createError } = await adminClient.auth.admin.createUser({
     email, password, email_confirm: true,
+    // The app asks for an own password at the first sign-in (account-pages.js).
+    user_metadata: { must_change_password: true },
   })
   if (createError || !created?.user) {
     return fail(isEmailExistsError(createError)

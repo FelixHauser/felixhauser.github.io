@@ -44,8 +44,8 @@ async function handleLogin(event) {
     return;
   }
 
-  // Route to the correct interface.
-  window.location.href = pageForRole(roleRow.role);
+  // Route to the correct interface (or to password.html if a generated password must be changed).
+  window.location.href = pageAfterLogin(authData.user, roleRow.role);
 }
 
 // --- Forgot / reset password ---
@@ -66,10 +66,33 @@ window.addEventListener('load', () => {
     return;
   }
 
-  if (window.location.hash.includes('type=recovery')) {
-    showNewPasswordForm();
+  // Reset link from the e-mail: Supabase adds either a session or an error after the #.
+  const link = new URLSearchParams(window.location.hash.slice(1));
+  if (link.get('type') === 'recovery' || link.has('error_code')) {
+    history.replaceState(null, '', window.location.pathname);   // no tokens in the address bar
+    _openResetLink(link);
   }
 });
+
+// Signs the person in with the session from the reset link, then shows the new-password form.
+// Done by hand because supabase-client.js switches off detectSessionInUrl. Without this step
+// saving failed with "Auth session missing" (or would have changed the password of whoever
+// was still signed in in this browser).
+async function _openResetLink(link) {
+  const { error } = link.has('error_code')
+    ? { error: link.get('error_code') }
+    : await supabase.auth.setSession({
+        access_token:  link.get('access_token')  ?? '',
+        refresh_token: link.get('refresh_token') ?? '',
+      });
+
+  if (error) {
+    console.error('Reset link failed:', error);
+    showError(t('login.errorResetLink'));
+    return;
+  }
+  showNewPasswordForm();
+}
 
 async function _autoLogin(sn, pw) {
   const email = `${sn.toUpperCase()}@schulasset.local`;
@@ -144,13 +167,13 @@ async function handleNewPassword() {
   const msgEl    = document.getElementById('new-pw-msg');
   msgEl.hidden   = true;
 
-  if (password.length < 6) {
+  if (password.length < MIN_PASSWORD_LENGTH) {
     msgEl.textContent = t('login.errorPasswordTooShort');
     msgEl.hidden = false;
     return;
   }
 
-  const { data, error } = await supabase.auth.updateUser({ password });
+  const { data, error } = await saveOwnPassword(password);
 
   if (error) {
     msgEl.textContent = t('login.errorPrefix') + ' ' + error.message;
@@ -170,12 +193,7 @@ async function handleNewPassword() {
 
 // --- Helper functions ---
 
-// The page each role belongs on after login.
-function pageForRole(role) {
-  if (role === 'admin')   return 'admin.html';
-  if (role === 'teacher') return 'lookup.html';
-  return 'portal.html';
-}
+// pageForRole() and pageAfterLogin() live in account-pages.js.
 
 function showError(message) {
   const el = document.getElementById('error-msg');

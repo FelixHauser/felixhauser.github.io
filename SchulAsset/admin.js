@@ -45,6 +45,12 @@ async function initAdmin() {
     return;
   }
 
+  // A generated password has to be changed first, also when this address is opened directly.
+  if (mustChangePassword(session.user, roleRow.role)) {
+    window.location.href = 'password.html';
+    return;
+  }
+
   document.getElementById('user-email').textContent = session.user.email;
 
   // Route to the view matching the URL hash, or default to iPads.
@@ -275,6 +281,7 @@ function showCredentialsDialog({ title, email, password, note = '' }) {
             onclick="navigator.clipboard?.writeText(document.getElementById('cred-password').textContent); this.textContent='Kopiert ✓'">Passwort kopieren</button>
     <p style="font-size:0.78rem;color:var(--text-muted);margin-top:0.8rem">
       Das Passwort wird nicht gespeichert und kann später nicht mehr angezeigt werden.
+      Bei der ersten Anmeldung muss die Person ein eigenes Passwort wählen.
       Anmeldung auf der Login-Seite; ein neues Passwort gibt es über „Passwort vergessen?“.
       ${escapeHtml(note)}
     </p>

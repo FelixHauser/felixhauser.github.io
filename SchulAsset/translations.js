@@ -144,7 +144,8 @@ const TRANSLATIONS = {
       errorEmailRequired:  'Bitte eine E-Mail-Adresse eingeben.',
       errorPrefix:         'Fehler:',
       resetLinkSent:       'Reset-Link gesendet. Bitte prüfen Sie Ihr E-Mail-Postfach.',
-      errorPasswordTooShort: 'Das Passwort muss mindestens 6 Zeichen lang sein.',
+      errorPasswordTooShort: 'Das Passwort muss mindestens 10 Zeichen lang sein.',
+      errorResetLink:      'Der Reset-Link ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen an.',
       passwordSaved:       'Passwort gespeichert. Sie werden weitergeleitet…',
     },
     // Footer link labels only — the legal pages themselves are German only.
@@ -295,7 +296,8 @@ const TRANSLATIONS = {
       errorEmailRequired:  'Please enter an email address.',
       errorPrefix:         'Error:',
       resetLinkSent:       'Reset link sent. Please check your inbox.',
-      errorPasswordTooShort: 'The password must be at least 6 characters long.',
+      errorPasswordTooShort: 'The password must be at least 10 characters long.',
+      errorResetLink:      'The reset link is invalid or has expired. Please request a new one.',
       passwordSaved:       'Password saved. Redirecting…',
     },
     // Footer link labels only — the legal pages themselves are German only.
@@ -446,7 +448,8 @@ const TRANSLATIONS = {
       errorEmailRequired:  'Lütfen bir e-posta adresi girin.',
       errorPrefix:         'Hata:',
       resetLinkSent:       'Sıfırlama bağlantısı gönderildi. Lütfen e-posta kutunuzu kontrol edin.',
-      errorPasswordTooShort: 'Şifre en az 6 karakter uzunluğunda olmalıdır.',
+      errorPasswordTooShort: 'Şifre en az 10 karakter uzunluğunda olmalıdır.',
+      errorResetLink:      'Sıfırlama bağlantısı geçersiz veya süresi dolmuş. Lütfen yeni bir bağlantı isteyin.',
       passwordSaved:       'Şifre kaydedildi. Yönlendiriliyorsunuz…',
     },
     // Footer link labels only — the legal pages themselves are German only.

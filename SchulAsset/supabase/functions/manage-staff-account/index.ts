@@ -18,7 +18,8 @@
 //     (staff.login_email is cleared here first).
 //   - You cannot lock or delete your own login, and a lock/delete is refused if it would leave no
 //     active admin (counted over the whole call).
-//   - reset_password: 12 random characters, returned once, never stored or logged.
+//   - reset_password: 12 random characters, returned once, never stored or logged. Marks the login
+//     `must_change_password`, so the person chooses an own password at the next sign-in.
 //
 // Deploy: paste into Supabase Studio → Edge Functions → manage-staff-account → Deploy.
 // Studio has no automatic deployment from the repo: redeploy after every change here.
@@ -200,7 +201,11 @@ async function actOne(
 
   // reset_password
   const password = generatePassword()
-  const { error } = await adminClient.auth.admin.updateUserById(userId, { password })
+  const { error } = await adminClient.auth.admin.updateUserById(userId, {
+    password,
+    // The app asks for an own password at the next sign-in (account-pages.js).
+    user_metadata: { must_change_password: true },
+  })
   if (error) return fail('Neues Passwort konnte nicht gesetzt werden: ' + error.message)
   return { user_id: userId, email, ok: true, password }
 }

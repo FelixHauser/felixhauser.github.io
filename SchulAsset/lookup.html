@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SchulAsset — iPad nachschlagen</title>
   <!-- admin.css gives the shared look (search field, cards, timeline); lookup.css only adds the page shell. -->
-  <link rel="stylesheet" href="admin.css?v=20261226-1">
-  <link rel="stylesheet" href="lookup.css?v=20261226-1">
+  <link rel="stylesheet" href="admin.css?v=20261226-2">
+  <link rel="stylesheet" href="lookup.css?v=20261226-2">
 </head>
 <body class="lookup-body">
 
@@ -14,6 +14,7 @@
     <img src="mlks_logo.png" data-school-logo alt="" class="lookup-logo">
     <span class="lookup-title">SchulAsset</span>
     <span id="lookup-user" class="lookup-user"></span>
+    <a href="password.html" class="lookup-logout">Passwort ändern</a>
     <button class="lookup-logout" onclick="lookupLogout()">Abmelden</button>
   </header>
 
@@ -52,10 +53,11 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <script src="school-config.js?v=20261226-1"></script>
-  <script src="supabase-client.js?v=20261226-1"></script>
-  <script src="escape-html.js?v=20261226-1"></script>
-  <script src="lookup.js?v=20261226-1"></script>
+  <script src="school-config.js?v=20261226-2"></script>
+  <script src="supabase-client.js?v=20261226-2"></script>
+  <script src="account-pages.js?v=20261226-2"></script>
+  <script src="escape-html.js?v=20261226-2"></script>
+  <script src="lookup.js?v=20261226-2"></script>
   <script>initLookup();</script>
 </body>
 </html>

@@ -260,3 +260,29 @@ body {
 .legal-footer a:hover {
   text-decoration: underline;
 }
+
+/* ---- Page "Passwort ändern" (password.html) ---- */
+
+.pw-intro {
+  font-size: 0.85rem;
+  color: var(--grey-500);
+  line-height: 1.5;
+  margin-bottom: 1.25rem;
+}
+
+.pw-show {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--grey-700);
+  margin-bottom: 1rem;
+  cursor: pointer;
+}
+
+.pw-secondary {
+  text-align: center;
+  margin-top: 0.9rem;
+}
+
+#pw-user { overflow-wrap: anywhere; }
