@@ -27,4 +27,4 @@
 
 - [x] 5.1 Update `statusquo.md` and `TODO.md`, run `./bump-version.sh`
 - [x] 5.2 Commit and push only after Marçal's OK
-- [ ] 5.3 On the live site: download one document for a test pupil with a Turkish name; Marçal opens it once in Preview
+- [x] 5.3 On the live site: download one document for a test pupil with a Turkish name; Marçal opens it once in Preview
