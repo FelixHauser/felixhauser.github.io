@@ -39,4 +39,4 @@
 - [x] 6.1 Short guide "How to publish a new contract version" in `statusquo.md`; update `TODO.md`
 - [x] 6.2 Run `./bump-version.sh`
 - [x] 6.3 Commit and push only after Marçal's OK
-- [ ] 6.4 Sign one contract on the live site with a test pupil
+- [x] 6.4 Sign one contract on the live site with a test pupil
