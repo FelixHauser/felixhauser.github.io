@@ -31,7 +31,7 @@
 - [x] 5.1 Redeploy `create-staff-account` in Supabase Studio
 - [x] 5.2 Redeploy `manage-staff-account` in Supabase Studio
 - [x] 5.3 Create one test Lehrkraft with a login, sign in with the generated password and choose an own one
-- [ ] 5.4 Request a reset link with a real e-mail address and set a password with it
+- [x] 5.4 Request a reset link with a real e-mail address and set a password with it
 
 ## 6. Documentation and release
 

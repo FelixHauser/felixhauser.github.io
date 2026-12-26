@@ -3,7 +3,6 @@
 ## Purpose
 
 Admins create logins for teachers and admins through the Edge Function `create-staff-account`: admin-only, never changing an existing account, with generated one-time passwords, per-entry results and an optional link between a Lehrkraft (`staff`) and its login.
-
 ## Requirements
 ### Requirement: Only admins can create logins
 The Edge Function `create-staff-account` SHALL create logins only for callers who are logged in with the role `admin`, and SHALL refuse everybody else (not logged in, `teacher`, `student`).
@@ -88,3 +87,11 @@ The SQL for the new columns and the grant, and the deploy and test steps of the 
 #### Scenario: Log entry
 - **WHEN** the change is finished
 - **THEN** `supabase/db-changes.md` contains the SQL and how to deploy the function
+
+### Requirement: New logins must change their password
+The function SHALL mark every login it creates as "must change password".
+
+#### Scenario: New teacher login
+- **WHEN** an admin creates a teacher login
+- **THEN** the teacher has to choose an own password at the first sign-in
+

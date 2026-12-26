@@ -3,7 +3,6 @@
 ## Purpose
 
 The admin screens for logins: "+ Neue Lehrkraft" with an optional e-mail, the access status and "Zugang einrichten" on the Lehrkraft pages, "+ Neuer Admin", the one-time credentials dialog, and neutral wording on the login page's password-reset steps.
-
 ## Requirements
 ### Requirement: New Lehrkraft with optional login
 The form "+ Neue Lehrkraft" SHALL have an optional field "E-Mail (Zugang)". Without an e-mail it SHALL create the Lehrkraft as before. With an e-mail it SHALL create the Lehrkraft and a `teacher` login linked to it, and show the credentials once.
@@ -67,3 +66,11 @@ The texts of the password-reset steps on the login page SHALL NOT call the accou
 #### Scenario: Teacher resets a password
 - **WHEN** a teacher opens "Passwort vergessen?"
 - **THEN** the text asks for "your e-mail address", not for an admin e-mail address
+
+### Requirement: Credentials dialog mentions the forced change
+The credentials dialog SHALL say that the person has to choose an own password at the first sign-in.
+
+#### Scenario: New login
+- **WHEN** the dialog shows the generated password of a new login
+- **THEN** it also says that this password must be changed at the first sign-in
+

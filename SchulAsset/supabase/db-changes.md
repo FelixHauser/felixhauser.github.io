@@ -145,3 +145,11 @@ ALTER TABLE public.staff  DROP COLUMN is_active, DROP COLUMN inactive_since;
 **Deploy:** Studio → Edge Functions → `create-staff-account` and `manage-staff-account`: replace the code with `supabase/functions/<name>/index.ts` → Deploy. The app also works with the old versions; the change is then only not forced.
 
 **Rollback:** redeploy the previous files (`git show f23a516:SchulAsset/supabase/functions/<name>/index.ts`). A mark that is left over does no harm.
+
+## 2026-12-26 — Auth setting: URL Configuration (no SQL)
+
+**Why:** the link in the "Passwort vergessen?" e-mail led to `http://localhost:3000` (Supabase's default), because our address was not allowed.
+
+**Setting:** Studio → Authentication → URL Configuration: Site URL `https://barretina-software.de/SchulAsset/login.html`; Redirect URLs `https://barretina-software.de/SchulAsset/**`. When the app moves to the school's hosting, change both to the new address.
+
+**Rollback:** Site URL back to `http://localhost:3000`, remove the redirect URL (the reset link then no longer works).

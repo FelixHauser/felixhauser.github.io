@@ -3,7 +3,6 @@
 ## Purpose
 
 Admins can list, lock, unlock, delete and set new passwords for teacher and admin logins through the Edge Function manage-staff-account, with server-side safety rules (never your own login, never the last active admin, never iPad portal logins). A lock also counts for open sessions of the lookup functions and the other Edge Functions.
-
 ## Requirements
 ### Requirement: Admin-only function for teacher and admin logins
 The system SHALL provide an Edge Function `manage-staff-account` that lists, locks, unlocks, deletes and sets a new password for logins of the roles `teacher` and `admin`. It SHALL only accept callers that are signed in as admin. It SHALL accept 1 to 50 login ids per call and SHALL return one result per id, with HTTP status 200 even when single entries fail.
@@ -109,3 +108,15 @@ Because an already issued session token stays valid for a while, the lookup func
 #### Scenario: Unlocked again
 - **WHEN** the login is unlocked
 - **THEN** lookups and function calls work again
+
+### Requirement: A password set by an admin must be changed
+When an admin sets a new password for a login, the function SHALL mark that login as "must change password". Locking and unlocking SHALL NOT change the mark.
+
+#### Scenario: Reset by an admin
+- **WHEN** an admin sets a new password for a teacher
+- **THEN** the teacher has to choose an own password at the next sign-in
+
+#### Scenario: Unlocked login
+- **WHEN** a login is locked and unlocked again
+- **THEN** the person signs in with the previous password and is not forced to change it
+
