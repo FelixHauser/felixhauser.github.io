@@ -13,4 +13,4 @@
 - [x] 3.1 Update `statusquo.md` and `TODO.md`
 - [x] 3.2 Run `./bump-version.sh`
 - [x] 3.3 Commit and push only after Marçal's OK
-- [ ] 3.4 Marçal looks at the portal on a real phone
+- [x] 3.4 Marçal looks at the portal on a real phone
