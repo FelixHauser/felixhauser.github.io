@@ -1,18 +1,30 @@
+<header>
+
+![Martin-Luther-King-Schule](setup-images/logo.png)
+
+Martin-Luther-King-Schule · Georg-Herwegh-Str. 67 · 45772 Marl
+
+</header>
+
 # Setting up and running SchulAsset
 
-A guide for IT professionals who set up, move or maintain SchulAsset. No previous knowledge of SchulAsset or Supabase is needed.
+A guide for IT professionals
 
-**As of:** 27 December 2026 · This is the English version of [`SETUP.md`](SETUP.md).
+Dr. Marçal Casas Cartagena · Teacher responsible for IT · Concept, design and architecture of SchulAsset
+
+Version of 28 December 2026 · German version: [`SETUP.md`](SETUP.md)
+
+This guide is for everybody who sets up, moves or maintains SchulAsset. No previous knowledge of SchulAsset or Supabase is needed. SchulAsset was created at the Martin-Luther-King-Schule in Marl, Germany. Other schools enter their own name, address and logo in SchulAsset, see [3.2](#32-school-details).
 
 **How each step is built:** what to do, *Why*, and *Check*. Only continue when the check is right.
 
 **Language of the app:** The admin area of SchulAsset is in German. This guide gives the German labels as they appear on the screen, with the English meaning in brackets.
 
-**Symbols**
+**Markings**
 
-- ⚠️ Careful: something can break here, or data can be lost.
-- Steps without a symbol were tried one by one or are set this way in the running system. The guide has not yet been followed in one go with an empty project.
-- 🧪 This step follows the Supabase documentation but has not been tried with SchulAsset yet. Please use test data first.
+- **Careful:** something can break here, or data can be lost.
+- Steps without a marking were tried one by one or are set this way in the running system. The guide has not yet been followed in one go with an empty project.
+- **Not tried:** This step follows the Supabase documentation but has not been tried with SchulAsset yet. Please use test data first.
 
 Supabase changes its pages quite often. If a menu has a different name than here, look for the term nearby.
 
@@ -25,6 +37,7 @@ Supabase changes its pages quite often. If a menu has a different name than here
 - [4. Move an existing installation](#4-move-an-existing-installation)
 - [5. Operation](#5-operation)
 - [6. Troubleshooting](#6-troubleshooting)
+- [Appendix: prompts for trial data](#appendix-prompts-for-trial-data)
 
 ---
 
@@ -32,26 +45,7 @@ Supabase changes its pages quite often. If a menu has a different name than here
 
 ### How the parts work together
 
-```mermaid
-flowchart LR
-    B["Browser<br/>admin, teacher, family"]
-    W["Web space<br/>HTML, CSS, JavaScript"]
-    C["CDN<br/>open-source libraries"]
-    M["Mail server<br/>of the school"]
-    subgraph S["Supabase project"]
-        A["Sign-in<br/>(Authentication)"]
-        D[("Database<br/>PostgreSQL")]
-        F["3 Edge Functions<br/>manage logins"]
-    end
-    W -- "pages" --> B
-    C -- "libraries" --> B
-    B -- "sign in" --> A
-    B -- "read and write" --> D
-    B -- "create logins" --> F
-    F --> A
-    F --> D
-    A -- "forgotten password" --> M
-```
+![Web space, browser, Supabase project and mail server with their connections](setup-images/parts-en.svg)
 
 SchulAsset has two parts:
 
@@ -62,44 +56,20 @@ Three small server programs at Supabase (*Edge Functions*) create and manage log
 
 ### Which part do I need?
 
-```mermaid
-flowchart TD
-    Q{"What do you want to do?"}
-    Q -- "New installation" --> N["Parts 1, 2 and 3"]
-    Q -- "Another school in<br/>the same installation" --> S["5.4 Add a school"]
-    Q -- "Move" --> U{"What moves?"}
-    Q -- "Install a new version" --> V["5.1 Update"]
-    U -- "only the website" --> U1["4.1 New web address"]
-    U -- "the Supabase project<br/>to another account" --> U2["4.2 Hand over the project"]
-    U -- "the data to<br/>another project" --> U3["4.3 Copy the project"]
-```
+![Four tasks and the matching part of this guide](setup-images/choice-en.svg)
 
 | Task | Part |
 |---|---|
 | New installation | [1](#1-set-up-supabase), [2](#2-set-up-the-website) and [3](#3-first-sign-in-and-trial-run) |
 | New web address | [4.1](#41-only-the-website-new-web-address) |
 | Hand the project over to another Supabase account, for example to the school authority | [4.2](#42-hand-the-supabase-project-over-to-another-organisation) |
-| Another region or a new project | [4.3](#43-copy-to-a-new-project-) |
+| Another region or a new project | [4.3](#43-copy-to-a-new-project-not-tried) |
 | New version | [5.1](#51-update) |
 | Another school | [5.4](#54-add-a-school) |
 
 ### Order of a new installation
 
-```mermaid
-flowchart TD
-    A["1.1 Create the project"] --> B["1.2 Run schema.sql"]
-    B --> C{"1.3 check-schema.sql:<br/>everything OK?"}
-    C -- "no" --> X["Stop,<br/>read part 6"]
-    C -- "yes" --> D["1.4 Sign-in settings"]
-    D --> E["1.5 Mail server"]
-    E --> F["1.6 Edge Functions"]
-    F --> G["1.7 First school and first admin"]
-    G --> H["2 Upload the website"]
-    H --> I["3 Sign in, enter school<br/>and loan contract"]
-    I --> J{"3.4 and 3.5<br/>check and trial run good?"}
-    J -- "no" --> X
-    J -- "yes" --> K["Enter real data"]
-```
+![Order of steps 1.1 to 3.6 with two checks](setup-images/order-en.svg)
 
 In words: first the database, then the settings and functions, then the first school, then the website. There is a check after the database and another at the end. Real data is only entered after the trial run.
 
@@ -240,7 +210,7 @@ Then, for each of the three functions:
 
 *Check:* All three names are in the list. [3.4](#34-system-check) and [3.5](#35-trial-run) show whether they work.
 
-**Switch off the old keys:** under **Project Settings → API Keys → View legacy API keys** you can switch off `anon` and `service_role` with **Disable JWT-based API keys**. SchulAsset does not use them. ⚠️ Do not change the "JWT secret" or the "Signing keys" while you are there.
+**Switch off the old keys:** under **Project Settings → API Keys → View legacy API keys** you can switch off `anon` and `service_role` with **Disable JWT-based API keys**. SchulAsset does not use them. **Careful:** Do not change the "JWT secret" or the "Signing keys" while you are there.
 
 ### 1.7 First school and first admin
 
@@ -270,7 +240,7 @@ You find the address of the project in Supabase at the top under **Connect**. Th
 
 *Why:* This file alone decides which database the website uses.
 
-⚠️ **Never** enter the "Secret key" (`sb_secret_…`) here. It bypasses all access rules, and anybody can read this file. The publishable key is meant to be public.
+**Careful:** **Never** enter the "Secret key" (`sb_secret_…`) here. It bypasses all access rules, and anybody can read this file. The publishable key is meant to be public.
 
 *Check:* The key starts with `sb_publishable_`. The address ends with `.supabase.co`, without a slash after it.
 
@@ -291,7 +261,7 @@ These files belong on the web space:
 | all `.html` and `.css` files | `supabase/`, `openspec/`, `.claude/`, `.git/` |
 | all `.js` files except those named on the right | `check-translations.js`, `export-translations.js`, `translation-tools.js` |
 | `schulasset_logo.png` | `bump-version.sh` |
-| the folders `views/`, `fonts/` and `document_templates/` | all `.md` files, `SETUP.pdf` and `SETUP_EN.pdf` |
+| the folders `views/`, `fonts/` and `document_templates/` | all `.md` files, `SETUP.pdf`, `SETUP_EN.pdf` and the folder `setup-images/` |
 
 On macOS or Linux, this command in the project folder packs exactly the right files:
 
@@ -338,6 +308,10 @@ Under **Verwaltung → Angaben zur Schule** (administration → school details),
 
 *Check:* Open `datenschutz.html` and `impressum.html`. Your texts appear without the placeholder notice.
 
+![Page Schule](setup-images/school.png)
+
+*The page "Schule" (school) in the admin area: names, school authority, address, logo and retention period in years*
+
 ### 3.3 Loan contract
 
 1. Open **Verwaltung → Leihvertrag verwalten → Neue Version vorbereiten** (manage loan contract → prepare new version).
@@ -348,7 +322,7 @@ Under **Verwaltung → Angaben zur Schule** (administration → school details),
 
 *Why:* Families read the text in the portal and sign there. The filled-in PDF is made from this.
 
-⚠️ A published version **can no longer be changed or deleted**, because signed contracts refer to it. You can save drafts as often as you like.
+**Careful:** A published version **can no longer be changed or deleted**, because signed contracts refer to it. You can save drafts as often as you like.
 
 *Check:* The version is listed under "Aktuelle Version" (current version).
 
@@ -359,6 +333,10 @@ Under **Verwaltung → Systemprüfung** (system check), click **Prüfung starten
 *Why:* It checks the database, the Edge Functions, the logo and the school details. It changes nothing.
 
 *Check:* The database and all three functions show a ✓. A **!** is a hint, for example about a missing text.
+
+![System check](setup-images/system-check.png)
+
+*The system check when everything is right: database, functions, test data, loan contract, logo, school details and file version*
 
 ### 3.5 Trial run
 
@@ -373,7 +351,15 @@ Go through everything once with made-up data:
 
 *Why:* This checks the database, functions, mail server, web address and documents together.
 
+If you also want to try the import, the [appendix](#appendix-prompts-for-trial-data) has prompts for small files with made-up data.
+
 *Check:* All six steps worked. Use names with `ZZ` for all test data; the system check then reminds you of test iPads that are left over.
+
+![Access details](setup-images/access-card.png)
+![Loan contract in the portal](setup-images/portal.png)
+![Lookup](setup-images/teacher.png)
+
+*Steps 2, 4 and 5 with made-up data: access details, signature in the portal, search by a teacher*
 
 ### 3.6 Second admin
 
@@ -389,9 +375,13 @@ Create a second admin under **Verwaltung → Neuer Admin** (new admin).
 
 ## 4. Move an existing installation
 
+![Choice between 4.1, 4.2 and 4.3](setup-images/move-en.svg)
+
+In words: if a new project or another region is needed, use 4.3. If the project only has to belong to another Supabase account, use 4.2. If only the address of the website changes, use 4.1. If the website gets a new address as well, do 4.1 at the end.
+
 ### What is kept?
 
-| | 4.1 New web address | 4.2 Hand over project | 4.3 Copy project 🧪 |
+| | 4.1 New web address | 4.2 Hand over project | 4.3 Copy project (not tried) |
 |---|---|---|---|
 | Data | kept | kept | copied |
 | Logins and passwords | kept | kept | copied |
@@ -416,7 +406,7 @@ Everybody has to sign in again once at the new address.
 
 ### 4.2 Hand the Supabase project over to another organisation
 
-This is the **recommended way** if, for example, the school authority takes over the project. According to the Supabase documentation, data, logins, Edge Functions, address and keys stay the same. Between two organisations on the same plan there is no downtime. 🧪
+This is the **recommended way** if, for example, the school authority takes over the project. According to the Supabase documentation, data, logins, Edge Functions, address and keys stay the same. Between two organisations on the same plan there is no downtime. **Not tried** with SchulAsset.
 
 1. The new operator creates an organisation in Supabase and invites you as a member. The role "Developer" for the whole organisation is enough. Accept the invitation with the same account that owns the project.
 2. In the project, open **Project Settings → General → Transfer project** and choose the new organisation.
@@ -431,11 +421,11 @@ This is the **recommended way** if, for example, the school authority takes over
 
 Supabase guide: <https://supabase.com/docs/guides/platform/project-transfer>
 
-### 4.3 Copy to a new project 🧪
+### 4.3 Copy to a new project (not tried)
 
 Only needed if the **region** has to change or a handover is not possible. For this way you need experience with PostgreSQL, the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), Docker and `psql`.
 
-⚠️ Practise with a test project first. Nobody may work with SchulAsset during the copy, otherwise changes will be missing. The file `data.sql` contains **all personal data**: only store it encrypted, and delete it afterwards.
+**Careful:** Practise with a test project first. Nobody may work with SchulAsset during the copy, otherwise changes will be missing. The file `data.sql` contains **all personal data**: only store it encrypted, and delete it afterwards.
 
 1. Set up the new project as in [1.1](#11-create-the-project) to [1.6](#16-deploy-the-edge-functions). **Skip 1.7**, because the school and the admins come with the data.
 2. For both projects, get the connection string (*Session pooler*) under **Connect** and insert the database password.
@@ -484,7 +474,7 @@ Only needed if the **region** has to change or a handover is not possible. For t
 
 *Why:* While the data is loaded, step 4 switches off the automatic functions of the database, so that they do not create entries twice. As for step 7, it is not certain that the codes of the old apps are valid in the new project. An old entry could lock an admin out.
 
-⚠️ Between step 7 and the first sign-in, the password alone is enough to set up a new app. The admins should therefore sign in immediately.
+**Careful:** Between step 7 and the first sign-in, the password alone is enough to set up a new app. The admins should therefore sign in immediately.
 
 *Check:* The numbers from step 6 match. A family, a teacher and an admin can sign in. Only delete the old project after some weeks, and only when you are sure that you no longer need it. Supabase then deletes all backups as well.
 
@@ -496,7 +486,9 @@ Supabase guide: <https://supabase.com/docs/guides/platform/migrating-within-supa
 
 ### 5.1 Update
 
-⚠️ Keep to this order: **first the database, then the functions, then the website.** The new website may need parts that the old database does not have yet.
+**Careful:** Keep to this order: **first the database, then the functions, then the website.** The new website may need parts that the old database does not have yet.
+
+![Order: backup, database, check, Edge Functions, website, system check](setup-images/update-en.svg)
 
 1. Make a **backup**, see [5.3](#53-plan-and-backups).
 2. **Database:** look in [`supabase/db-changes.md`](supabase/db-changes.md) for what has been added since your version. Run only the **new** files from `supabase/changes/`, in the order of their names and each exactly once. Read the notes at the top of the file first. Then run `check-schema.sql`.
@@ -505,7 +497,7 @@ Supabase guide: <https://supabase.com/docs/guides/platform/migrating-within-supa
 5. **Version number:** if you have changed a `.js` or `.css` file yourself, run `./bump-version.sh` on macOS. Otherwise browsers will still show the old file. On Linux and Windows, increase the number after `?v=` in all `.html` files with search and replace.
 6. Upload the **website**, see [2.3](#23-upload-the-files).
 
-⚠️ Do not run any file from `supabase/changes/` that was already there when you installed SchulAsset. Its content is already part of `schema.sql`.
+**Careful:** Do not run any file from `supabase/changes/` that was already there when you installed SchulAsset. Its content is already part of `schema.sql`.
 
 *Check:* `check-schema.sql` says `OK` everywhere. The system check shows the new version and no errors.
 
@@ -532,9 +524,9 @@ As of December 2026. Current values and prices: <https://supabase.com/pricing>
 
 The Free plan is enough for setting up and testing. It lacks the backups needed for real data. An e-mail arrives about a week before a pause. A paused project can be started again with **Resume project** for one year.
 
-**Restore a backup** (Pro): **Database → Backups**. ⚠️ Everything entered after the backup is lost.
+**Restore a backup** (Pro): **Database → Backups**. **Careful:** Everything entered after the backup is lost.
 
-**Manual backup** 🧪: with the command from [4.3](#43-copy-to-a-new-project-), step 3. The file contains personal data. Keep it encrypted and not on the web space.
+**Manual backup** (not tried): with the command from [4.3](#43-copy-to-a-new-project-not-tried), step 3. The file contains personal data. Keep it encrypted and not on the web space.
 
 The CSV export in SchulAsset is **not** a backup, because it contains neither the history nor the contracts.
 
@@ -557,7 +549,7 @@ If there is a second admin, that person resets the two-step sign-in under **Admi
 
 Otherwise: run **TASK 2** from [`supabase/operator-tasks.sql`](supabase/operator-tasks.sql) with the e-mail address of the admin.
 
-⚠️ Make sure in person first that the request is genuine. Afterwards only the password protects the login until a new app has been set up. If the phone was stolen, also set a new password.
+**Careful:** Make sure in person first that the request is genuine. Afterwards only the password protects the login until a new app has been set up. If the phone was stolen, also set a new password.
 
 *Check:* After signing in with the password, SchulAsset asks the admin to set up a new app.
 
@@ -576,7 +568,7 @@ Otherwise: run **TASK 2** from [`supabase/operator-tasks.sql`](supabase/operator
 - **Pupils and teachers:** the history of the iPads then shows "gelöschte Person" (deleted person). A teacher's login must be deleted first.
 - **Decommissioned iPads:** the iPad is deleted together with its history and portal login. This only works when nobody who had it is stored any more: first the people, then the iPad.
 
-⚠️ The deletion cannot be undone. The backup contains personal data: the school decides together with its data protection officer where and how long it is kept. The automatic backups of Supabase (Pro) still contain the deleted data for up to 7 days.
+**Careful:** The deletion cannot be undone. The backup contains personal data: the school decides together with its data protection officer where and how long it is kept. The automatic backups of Supabase (Pro) still contain the deleted data for up to 7 days.
 
 ---
 
@@ -600,3 +592,64 @@ Otherwise: run **TASK 2** from [`supabase/operator-tasks.sql`](supabase/operator
 | The QR scanner does not start | No HTTPS, or the camera is not allowed | [2.4](#24-https), allow the camera in the browser |
 
 **Getting help:** note the time, the error message and the version from the system check. Never send passwords, the secret key or links from "Passwort vergessen?".
+
+---
+
+## Appendix: prompts for trial data
+
+This guide does not come with CSV files. Instead, enter a prompt in an AI assistant that can create files, and download the result. **Never enter real names, addresses or serial numbers there.**
+
+Import each file under **Verwaltung → Aus CSV importieren** (administration → import from CSV) in the matching section: **Schüler** (pupils), **Lehrkräfte** (teachers) or **iPads**. The preview must show **20 neu** (new) and 0 everywhere else.
+
+![Preview of the import](setup-images/import.png)
+
+*Preview before the import: 20 new, 0 already there, 0 twice in the file, 0 invalid*
+
+### Prompt 1: Pupils
+
+```text
+Use a script to create a CSV file "zz-pupils.csv" for download.
+All persons are made up.
+Format: UTF-8, semicolon as separator, no quotation marks.
+First line exactly: first_name;last_name;address
+Then exactly 20 data rows:
+- first_name: made-up first names, some with German umlauts
+- last_name: "ZZ " and a made-up last name, for example ZZ Muster
+- address: Testweg, house number, comma, 12345 Musterstadt;
+  empty in three rows
+At the end, check in the script: 21 lines, no row twice.
+```
+
+### Prompt 2: Teachers
+
+```text
+Use a script to create a CSV file "zz-teachers.csv" for download.
+All persons are made up.
+Format: UTF-8, semicolon as separator, no quotation marks.
+First line exactly: first_name;last_name;kuerzel
+Then exactly 20 data rows:
+- first_name: made-up first names, some with German umlauts
+- last_name: "ZZ " and a made-up last name, for example ZZ Muster
+- kuerzel: ZZ01 to ZZ20, consecutive
+At the end, check in the script: 21 lines, no kuerzel twice.
+```
+
+### Prompt 3: iPads
+
+```text
+Use a script to create a CSV file "zz-ipads.csv" for download.
+Format: UTF-8, semicolon as separator, no quotation marks.
+First line exactly: serial_number;ipad_type;storage_capacity;status
+Then exactly 20 data rows:
+- serial_number: ZZTEST0101 to ZZTEST0120, consecutive
+- ipad_type: staff in every tenth row, otherwise student
+- storage_capacity: random 64gb, 128gb or 256gb
+- status: empty
+At the end, check in the script: 21 lines, no serial number twice.
+```
+
+### Clean up afterwards
+
+**TASK 3** in [`supabase/operator-tasks.sql`](supabase/operator-tasks.sql) empties a school after the trial run. The file contains the instructions.
+
+**Careful:** TASK 3 deletes **all** pupils, teachers, iPads and documents of the school, not only the test data. Only run it while no real data has been entered yet.

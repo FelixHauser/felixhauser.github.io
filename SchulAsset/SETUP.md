@@ -1,16 +1,28 @@
+<header>
+
+![Martin-Luther-King-Schule](setup-images/logo.png)
+
+Martin-Luther-King-Schule · Georg-Herwegh-Str. 67 · 45772 Marl
+
+</header>
+
 # SchulAsset einrichten und betreiben
 
-Anleitung für IT-Fachleute, die SchulAsset neu einrichten, umziehen oder betreuen. Vorkenntnisse zu SchulAsset oder Supabase sind nicht nötig.
+Anleitung für IT-Fachleute
 
-**Stand:** 27.12.2026 · Englische Fassung: [`SETUP_EN.md`](SETUP_EN.md)
+Dr. Marçal Casas Cartagena · Lehrkraft und IT-Verantwortung · Konzeption, Design und Architektur von SchulAsset
+
+Fassung vom 28.12.2026 · Englische Fassung: [`SETUP_EN.md`](SETUP_EN.md)
+
+Diese Anleitung richtet sich an alle, die SchulAsset neu einrichten, umziehen oder betreuen. Vorkenntnisse zu SchulAsset oder Supabase sind nicht nötig. SchulAsset ist an der Martin-Luther-King-Schule entstanden. Andere Schulen tragen Name, Adresse und Logo in SchulAsset selbst ein, siehe [3.2](#32-angaben-zur-schule).
 
 **So ist jeder Schritt aufgebaut:** was zu tun ist, *Warum* und *Prüfen*. Gehen Sie erst weiter, wenn die Prüfung stimmt.
 
 **Markierungen**
 
-- ⚠️ Vorsicht: Hier kann man etwas kaputt machen oder Daten verlieren.
+- **Vorsicht:** Hier kann man etwas kaputt machen oder Daten verlieren.
 - Schritte ohne Markierung sind einzeln erprobt oder im laufenden Betrieb so eingestellt. Die Anleitung wurde aber noch nicht in einem Stück mit einem leeren Projekt durchgespielt.
-- 🧪 Dieser Schritt folgt der Dokumentation von Supabase, wurde mit SchulAsset aber noch nicht erprobt. Bitte zuerst mit Testdaten ausführen.
+- **Nicht erprobt:** Dieser Schritt folgt der Dokumentation von Supabase, wurde mit SchulAsset aber noch nicht erprobt. Bitte zuerst mit Testdaten ausführen.
 
 Supabase ändert seine Oberfläche öfter. Heißt ein Menü anders als hier, suchen Sie den Begriff in der Nähe.
 
@@ -23,6 +35,7 @@ Supabase ändert seine Oberfläche öfter. Heißt ein Menü anders als hier, suc
 - [4. Bestehende Installation umziehen](#4-bestehende-installation-umziehen)
 - [5. Betrieb](#5-betrieb)
 - [6. Fehler finden](#6-fehler-finden)
+- [Anhang: Prompts für Testdaten](#anhang-prompts-für-testdaten)
 
 ---
 
@@ -30,26 +43,7 @@ Supabase ändert seine Oberfläche öfter. Heißt ein Menü anders als hier, suc
 
 ### Wie die Teile zusammenarbeiten
 
-```mermaid
-flowchart LR
-    B["Browser<br/>Admin, Lehrkraft, Familie"]
-    W["Webspace<br/>HTML, CSS, JavaScript"]
-    C["CDN<br/>Open-Source-Bibliotheken"]
-    M["Mailserver<br/>der Schule"]
-    subgraph S["Supabase-Projekt"]
-        A["Anmeldung<br/>(Authentication)"]
-        D[("Datenbank<br/>PostgreSQL")]
-        F["3 Edge Functions<br/>Zugänge verwalten"]
-    end
-    W -- "Seiten" --> B
-    C -- "Bibliotheken" --> B
-    B -- "anmelden" --> A
-    B -- "lesen und schreiben" --> D
-    B -- "Zugänge anlegen" --> F
-    F --> A
-    F --> D
-    A -- "Passwort vergessen" --> M
-```
+![Webspace, Browser, Supabase-Projekt und Mailserver mit ihren Verbindungen](setup-images/parts-de.svg)
 
 SchulAsset besteht aus zwei Teilen:
 
@@ -60,44 +54,20 @@ Drei kleine Serverprogramme bei Supabase (*Edge Functions*) legen Zugänge an un
 
 ### Welchen Teil brauche ich?
 
-```mermaid
-flowchart TD
-    Q{"Was haben Sie vor?"}
-    Q -- "Neu einrichten" --> N["Teile 1, 2 und 3"]
-    Q -- "Weitere Schule in<br/>dieselbe Installation" --> S["5.4 Schule hinzufügen"]
-    Q -- "Umziehen" --> U{"Was zieht um?"}
-    Q -- "Neue Version einspielen" --> V["5.1 Aktualisieren"]
-    U -- "nur die Website" --> U1["4.1 Neue Internetadresse"]
-    U -- "das Supabase-Projekt<br/>zu einem anderen Konto" --> U2["4.2 Projekt übergeben"]
-    U -- "die Daten in ein<br/>anderes Projekt" --> U3["4.3 Projekt kopieren"]
-```
+![Vier Vorhaben und der passende Teil dieser Anleitung](setup-images/choice-de.svg)
 
 | Vorhaben | Teil |
 |---|---|
 | Neu einrichten | [1](#1-supabase-einrichten), [2](#2-website-einrichten) und [3](#3-erste-anmeldung-und-probelauf) |
 | Neue Internetadresse | [4.1](#41-nur-die-website-neue-internetadresse) |
 | Projekt an ein anderes Supabase-Konto übergeben, zum Beispiel an den Schulträger | [4.2](#42-das-supabase-projekt-an-eine-andere-organisation-übergeben) |
-| Andere Region oder neues Projekt | [4.3](#43-in-ein-neues-projekt-kopieren-) |
+| Andere Region oder neues Projekt | [4.3](#43-in-ein-neues-projekt-kopieren-nicht-erprobt) |
 | Neue Version | [5.1](#51-aktualisieren) |
 | Weitere Schule | [5.4](#54-eine-schule-hinzufügen) |
 
 ### Reihenfolge bei einer neuen Einrichtung
 
-```mermaid
-flowchart TD
-    A["1.1 Projekt anlegen"] --> B["1.2 schema.sql ausführen"]
-    B --> C{"1.3 check-schema.sql:<br/>alles OK?"}
-    C -- "nein" --> X["nicht weitermachen,<br/>Teil 6 lesen"]
-    C -- "ja" --> D["1.4 Anmeldung einstellen"]
-    D --> E["1.5 Mailserver"]
-    E --> F["1.6 Edge Functions"]
-    F --> G["1.7 Erste Schule und erster Admin"]
-    G --> H["2 Website hochladen"]
-    H --> I["3 Anmelden, Schule und<br/>Leihvertrag eintragen"]
-    I --> J{"3.4 und 3.5<br/>Prüfung und Probelauf gut?"}
-    J -- "nein" --> X
-    J -- "ja" --> K["Echte Daten eintragen"]
-```
+![Reihenfolge der Schritte 1.1 bis 3.6 mit zwei Prüfungen](setup-images/order-de.svg)
 
 In Worten: erst die Datenbank, dann die Einstellungen und Funktionen, dann die erste Schule, dann die Website. Nach der Datenbank und am Ende gibt es je eine Prüfung. Echte Daten kommen erst nach dem Probelauf dazu.
 
@@ -238,7 +208,7 @@ Dann für jede der drei Funktionen:
 
 *Prüfen:* Alle drei Namen stehen in der Liste. Ob sie arbeiten, zeigen [3.4](#34-systemprüfung) und [3.5](#35-probelauf).
 
-**Alte Schlüssel ausschalten:** Unter **Project Settings → API Keys → View legacy API keys** können Sie `anon` und `service_role` mit **Disable JWT-based API keys** ausschalten. SchulAsset benutzt sie nicht. ⚠️ Ändern Sie dabei nicht das „JWT secret“ und nicht die „Signing keys“.
+**Alte Schlüssel ausschalten:** Unter **Project Settings → API Keys → View legacy API keys** können Sie `anon` und `service_role` mit **Disable JWT-based API keys** ausschalten. SchulAsset benutzt sie nicht. **Vorsicht:** Ändern Sie dabei nicht das „JWT secret“ und nicht die „Signing keys“.
 
 ### 1.7 Erste Schule und erster Admin
 
@@ -268,7 +238,7 @@ Die Adresse des Projekts finden Sie bei Supabase oben über **Connect**. Der Sch
 
 *Warum:* Nur diese Datei legt fest, welche Datenbank die Website benutzt.
 
-⚠️ Tragen Sie hier **niemals** den „Secret key“ (`sb_secret_…`) ein. Er umgeht alle Zugriffsregeln, und diese Datei kann jeder lesen. Der Publishable key ist dafür gedacht, öffentlich zu sein.
+**Vorsicht:** Tragen Sie hier **niemals** den „Secret key“ (`sb_secret_…`) ein. Er umgeht alle Zugriffsregeln, und diese Datei kann jeder lesen. Der Publishable key ist dafür gedacht, öffentlich zu sein.
 
 *Prüfen:* Der Schlüssel beginnt mit `sb_publishable_`. Die Adresse endet mit `.supabase.co`, ohne Schrägstrich dahinter.
 
@@ -289,7 +259,7 @@ Diese Dateien gehören auf den Webspace:
 | alle `.html`- und `.css`-Dateien | `supabase/`, `openspec/`, `.claude/`, `.git/` |
 | alle `.js`-Dateien außer den rechts genannten | `check-translations.js`, `export-translations.js`, `translation-tools.js` |
 | `schulasset_logo.png` | `bump-version.sh` |
-| die Ordner `views/`, `fonts/` und `document_templates/` | alle `.md`-Dateien, `SETUP.pdf` und `SETUP_EN.pdf` |
+| die Ordner `views/`, `fonts/` und `document_templates/` | alle `.md`-Dateien, `SETUP.pdf`, `SETUP_EN.pdf` und der Ordner `setup-images/` |
 
 Unter macOS oder Linux packt dieser Befehl im Projektordner genau die richtigen Dateien:
 
@@ -336,6 +306,10 @@ Tragen Sie unter **Verwaltung → Angaben zur Schule** Namen, Adresse, Schulträ
 
 *Prüfen:* Öffnen Sie `datenschutz.html` und `impressum.html`. Ihre Texte erscheinen ohne Platzhalter-Hinweis.
 
+![Seite Schule](setup-images/school.png)
+
+*Die Seite „Schule“ in der Verwaltung*
+
 ### 3.3 Leihvertrag
 
 1. Öffnen Sie **Verwaltung → Leihvertrag verwalten → Neue Version vorbereiten**.
@@ -346,7 +320,7 @@ Tragen Sie unter **Verwaltung → Angaben zur Schule** Namen, Adresse, Schulträ
 
 *Warum:* Familien lesen den Text im Portal und unterschreiben dort. Daraus entsteht das ausgefüllte PDF.
 
-⚠️ Eine veröffentlichte Version lässt sich **nicht mehr ändern oder löschen**, weil unterschriebene Verträge auf sie verweisen. Entwürfe können Sie beliebig oft speichern.
+**Vorsicht:** Eine veröffentlichte Version lässt sich **nicht mehr ändern oder löschen**, weil unterschriebene Verträge auf sie verweisen. Entwürfe können Sie beliebig oft speichern.
 
 *Prüfen:* Die Version steht unter „Aktuelle Version“.
 
@@ -357,6 +331,10 @@ Klicken Sie unter **Verwaltung → Systemprüfung** auf **Prüfung starten**.
 *Warum:* Sie prüft Datenbank, Edge Functions, Logo und Angaben zur Schule. Sie ändert nichts.
 
 *Prüfen:* Datenbank und alle drei Funktionen haben ein ✓. Ein **!** ist ein Hinweis, zum Beispiel auf einen fehlenden Text.
+
+![Systemprüfung](setup-images/system-check.png)
+
+*Systemprüfung, wenn alles stimmt*
 
 ### 3.5 Probelauf
 
@@ -371,7 +349,15 @@ Spielen Sie alles einmal mit erfundenen Daten durch:
 
 *Warum:* So sind Datenbank, Funktionen, Mailserver, Internetadresse und Dokumente einmal zusammen geprüft.
 
+Wer auch den Import ausprobieren möchte, findet im [Anhang](#anhang-prompts-für-testdaten) Prompts für kleine Dateien mit erfundenen Daten.
+
 *Prüfen:* Alle sechs Schritte haben geklappt. Verwenden Sie für alle Testdaten Namen mit `ZZ`, dann erinnert die Systemprüfung an übrig gebliebene Test-iPads.
+
+![Zugangsdaten](setup-images/access-card.png)
+![Leihvertrag im Portal](setup-images/portal.png)
+![Nachschlagen](setup-images/teacher.png)
+
+*Schritte 2, 4 und 5 mit erfundenen Daten: Zugangsdaten, Unterschrift im Portal, Suche der Lehrkraft*
 
 ### 3.6 Zweiter Admin
 
@@ -387,9 +373,13 @@ Legen Sie unter **Verwaltung → Neuer Admin** einen zweiten Admin an.
 
 ## 4. Bestehende Installation umziehen
 
+![Entscheidung zwischen 4.1, 4.2 und 4.3](setup-images/move-de.svg)
+
+In Worten: Braucht es ein neues Projekt oder eine andere Region, gilt 4.3. Soll das Projekt nur einem anderen Supabase-Konto gehören, gilt 4.2. Ändert sich nur die Adresse der Website, gilt 4.1. Bekommt die Website zusätzlich eine neue Adresse, kommt 4.1 am Ende dazu.
+
 ### Was bleibt erhalten?
 
-| | 4.1 Neue Internetadresse | 4.2 Projekt übergeben | 4.3 Projekt kopieren 🧪 |
+| | 4.1 Neue Internetadresse | 4.2 Projekt übergeben | 4.3 Projekt kopieren (nicht erprobt) |
 |---|---|---|---|
 | Daten | bleiben | bleiben | werden kopiert |
 | Zugänge und Passwörter | bleiben | bleiben | werden kopiert |
@@ -414,7 +404,7 @@ Alle müssen sich unter der neuen Adresse einmal neu anmelden.
 
 ### 4.2 Das Supabase-Projekt an eine andere Organisation übergeben
 
-Das ist der **empfohlene Weg**, wenn zum Beispiel der Schulträger das Projekt übernimmt. Nach der Dokumentation von Supabase bleiben Daten, Zugänge, Edge Functions, Adresse und Schlüssel gleich. Zwischen zwei Organisationen mit demselben Tarif gibt es keine Unterbrechung. 🧪
+Das ist der **empfohlene Weg**, wenn zum Beispiel der Schulträger das Projekt übernimmt. Nach der Dokumentation von Supabase bleiben Daten, Zugänge, Edge Functions, Adresse und Schlüssel gleich. Zwischen zwei Organisationen mit demselben Tarif gibt es keine Unterbrechung. **Nicht erprobt** mit SchulAsset.
 
 1. Die neue Betreiberin oder der neue Betreiber legt bei Supabase eine Organisation an und lädt Sie als Mitglied ein. Die Rolle „Developer“ für die ganze Organisation genügt. Nehmen Sie die Einladung mit demselben Konto an, dem das Projekt gehört.
 2. Öffnen Sie im Projekt **Project Settings → General → Transfer project** und wählen Sie die neue Organisation.
@@ -429,11 +419,11 @@ Das ist der **empfohlene Weg**, wenn zum Beispiel der Schulträger das Projekt �
 
 Anleitung von Supabase: <https://supabase.com/docs/guides/platform/project-transfer>
 
-### 4.3 In ein neues Projekt kopieren 🧪
+### 4.3 In ein neues Projekt kopieren (nicht erprobt)
 
 Nur nötig, wenn sich die **Region** ändern soll oder eine Übergabe nicht möglich ist. Für diesen Weg brauchen Sie Erfahrung mit PostgreSQL, die [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), Docker und `psql`.
 
-⚠️ Üben Sie zuerst mit einem Testprojekt. Während der Kopie darf niemand mit SchulAsset arbeiten, sonst fehlen Änderungen. Die Datei `data.sql` enthält **alle personenbezogenen Daten**: nur verschlüsselt aufbewahren und danach löschen.
+**Vorsicht:** Üben Sie zuerst mit einem Testprojekt. Während der Kopie darf niemand mit SchulAsset arbeiten, sonst fehlen Änderungen. Die Datei `data.sql` enthält **alle personenbezogenen Daten**: nur verschlüsselt aufbewahren und danach löschen.
 
 1. Richten Sie das neue Projekt nach [1.1](#11-projekt-anlegen) bis [1.6](#16-edge-functions-bereitstellen) ein. **Lassen Sie 1.7 aus**, denn Schule und Admins kommen mit den Daten.
 2. Holen Sie bei beiden Projekten über **Connect** die Verbindungszeile (*Session pooler*) und setzen Sie das Datenbankpasswort ein.
@@ -482,7 +472,7 @@ Nur nötig, wenn sich die **Region** ändern soll oder eine Übergabe nicht mög
 
 *Warum:* Schritt 4 schaltet während des Einspielens die Automatik der Datenbank ab, damit sie keine Einträge doppelt anlegt. Bei Schritt 7 ist nicht sicher, dass die Codes der alten Apps im neuen Projekt gelten. Mit einem alten Eintrag könnte sich ein Admin aussperren.
 
-⚠️ Zwischen Schritt 7 und der ersten Anmeldung genügt das Passwort, um eine neue App einzurichten. Die Admins sollten sich deshalb sofort anmelden.
+**Vorsicht:** Zwischen Schritt 7 und der ersten Anmeldung genügt das Passwort, um eine neue App einzurichten. Die Admins sollten sich deshalb sofort anmelden.
 
 *Prüfen:* Die Zahlen aus Schritt 6 stimmen überein. Eine Familie, eine Lehrkraft und ein Admin können sich anmelden. Löschen Sie das alte Projekt erst nach einigen Wochen und erst, wenn sicher ist, dass Sie es nicht mehr brauchen. Dabei löscht Supabase auch alle Sicherungen.
 
@@ -494,7 +484,9 @@ Anleitung von Supabase: <https://supabase.com/docs/guides/platform/migrating-wit
 
 ### 5.1 Aktualisieren
 
-⚠️ Halten Sie die Reihenfolge ein: **erst Datenbank, dann Funktionen, dann Website.** Die neue Website kann Teile brauchen, die es in der alten Datenbank noch nicht gibt.
+**Vorsicht:** Halten Sie die Reihenfolge ein: **erst Datenbank, dann Funktionen, dann Website.** Die neue Website kann Teile brauchen, die es in der alten Datenbank noch nicht gibt.
+
+![Reihenfolge: Sicherung, Datenbank, Prüfung, Edge Functions, Website, Systemprüfung](setup-images/update-de.svg)
 
 1. **Sicherung** anlegen, siehe [5.3](#53-tarif-und-sicherungen).
 2. **Datenbank:** Sehen Sie in [`supabase/db-changes.md`](supabase/db-changes.md) nach, was seit Ihrer Version dazugekommen ist. Führen Sie nur die **neuen** Dateien aus `supabase/changes/` aus, in der Reihenfolge ihrer Namen und jede genau einmal. Lesen Sie vorher die Hinweise am Anfang der Datei. Führen Sie danach `check-schema.sql` aus.
@@ -503,7 +495,7 @@ Anleitung von Supabase: <https://supabase.com/docs/guides/platform/migrating-wit
 5. **Versionsnummer:** Haben Sie selbst eine `.js`- oder `.css`-Datei geändert, führen Sie unter macOS `./bump-version.sh` aus. Sonst zeigen Browser noch die alte Datei. Unter Linux und Windows erhöhen Sie die Nummer hinter `?v=` in allen `.html`-Dateien mit Suchen und Ersetzen.
 6. **Website** hochladen, siehe [2.3](#23-dateien-hochladen).
 
-⚠️ Führen Sie keine Datei aus `supabase/changes/` aus, die bei der Einrichtung schon vorhanden war. Ihr Inhalt steckt bereits in `schema.sql`.
+**Vorsicht:** Führen Sie keine Datei aus `supabase/changes/` aus, die bei der Einrichtung schon vorhanden war. Ihr Inhalt steckt bereits in `schema.sql`.
 
 *Prüfen:* `check-schema.sql` zeigt überall `OK`. Die Systemprüfung zeigt die neue Version und keine Fehler.
 
@@ -530,9 +522,9 @@ Stand Dezember 2026. Aktuelle Werte und Preise: <https://supabase.com/pricing>
 
 Der Free-Tarif reicht zum Einrichten und Testen. Für echte Daten fehlen ihm die Sicherungen. Etwa eine Woche vor einer Pause kommt eine E-Mail. Ein pausiertes Projekt lässt sich ein Jahr lang mit **Resume project** wieder starten.
 
-**Sicherung zurückspielen** (Pro): **Database → Backups**. ⚠️ Alles, was nach der Sicherung eingetragen wurde, geht verloren.
+**Sicherung zurückspielen** (Pro): **Database → Backups**. **Vorsicht:** Alles, was nach der Sicherung eingetragen wurde, geht verloren.
 
-**Sicherung von Hand** 🧪: Mit dem Befehl aus [4.3](#43-in-ein-neues-projekt-kopieren-), Schritt 3. Die Datei enthält personenbezogene Daten. Bewahren Sie sie verschlüsselt und nicht auf dem Webspace auf.
+**Sicherung von Hand** (nicht erprobt): Mit dem Befehl aus [4.3](#43-in-ein-neues-projekt-kopieren-nicht-erprobt), Schritt 3. Die Datei enthält personenbezogene Daten. Bewahren Sie sie verschlüsselt und nicht auf dem Webspace auf.
 
 Der CSV-Export in SchulAsset ist **keine** Sicherung, denn er enthält weder Verlauf noch Verträge.
 
@@ -555,7 +547,7 @@ Gibt es einen zweiten Admin, setzt dieser unter **Admins verwalten** die Zwei-Sc
 
 Sonst: Führen Sie **TASK 2** aus [`supabase/operator-tasks.sql`](supabase/operator-tasks.sql) mit der E-Mail-Adresse des Admins aus.
 
-⚠️ Vergewissern Sie sich vorher persönlich, dass die Anfrage echt ist. Danach schützt nur noch das Passwort, bis eine neue App eingerichtet ist. Wurde das Handy gestohlen, setzen Sie auch ein neues Passwort.
+**Vorsicht:** Vergewissern Sie sich vorher persönlich, dass die Anfrage echt ist. Danach schützt nur noch das Passwort, bis eine neue App eingerichtet ist. Wurde das Handy gestohlen, setzen Sie auch ein neues Passwort.
 
 *Prüfen:* Nach der Anmeldung mit Passwort fordert SchulAsset auf, eine neue App einzurichten.
 
@@ -574,7 +566,7 @@ Sonst: Führen Sie **TASK 2** aus [`supabase/operator-tasks.sql`](supabase/opera
 - **Schüler und Lehrkräfte:** Im Verlauf der iPads steht danach „gelöschte Person“. Bei einer Lehrkraft muss vorher der Zugang gelöscht sein.
 - **Ausgemusterte iPads:** Das iPad wird mit Verlauf und Portalzugang gelöscht. Das geht erst, wenn niemand mehr gespeichert ist, der es hatte: zuerst die Personen, dann das iPad.
 
-⚠️ Das Löschen lässt sich nicht rückgängig machen. Das Backup enthält personenbezogene Daten: Wo und wie lange es aufbewahrt wird, legt die Schule mit ihrem Datenschutzbeauftragten fest. In den automatischen Sicherungen von Supabase (Pro) sind die gelöschten Daten noch bis zu 7 Tage enthalten.
+**Vorsicht:** Das Löschen lässt sich nicht rückgängig machen. Das Backup enthält personenbezogene Daten: Wo und wie lange es aufbewahrt wird, legt die Schule mit ihrem Datenschutzbeauftragten fest. In den automatischen Sicherungen von Supabase (Pro) sind die gelöschten Daten noch bis zu 7 Tage enthalten.
 
 ---
 
@@ -598,3 +590,64 @@ Sonst: Führen Sie **TASK 2** aus [`supabase/operator-tasks.sql`](supabase/opera
 | QR-Scanner startet nicht | Kein HTTPS oder Kamera nicht erlaubt | [2.4](#24-https), Kamera im Browser freigeben |
 
 **Hilfe suchen:** Notieren Sie Uhrzeit, Fehlermeldung und die Version aus der Systemprüfung. Verschicken Sie niemals Passwörter, den Secret key oder Links aus „Passwort vergessen?“.
+
+---
+
+## Anhang: Prompts für Testdaten
+
+Diese Anleitung enthält keine fertigen CSV-Dateien. Geben Sie stattdessen einen Prompt in einen KI-Assistenten ein, der Dateien erstellen kann, und laden Sie das Ergebnis herunter. **Geben Sie dort niemals echte Namen, Adressen oder Seriennummern ein.**
+
+Importieren Sie jede Datei unter **Verwaltung → Aus CSV importieren** im passenden Abschnitt (Schüler, Lehrkräfte oder iPads). Die Vorschau muss **20 neu** und überall sonst 0 zeigen.
+
+![Vorschau des Imports](setup-images/import.png)
+
+*Vorschau vor dem Import*
+
+### Prompt 1: Schülerinnen und Schüler
+
+```text
+Erstelle mit einem Skript eine CSV-Datei "zz-schueler.csv" zum Herunterladen.
+Alle Personen sind frei erfunden.
+Format: UTF-8, Trennzeichen Semikolon, keine Anführungszeichen.
+Erste Zeile genau: first_name;last_name;address
+Danach genau 20 Datenzeilen:
+- first_name: erfundene Vornamen, auch mit Umlauten
+- last_name: "ZZ " und ein erfundener Nachname, zum Beispiel ZZ Muster
+- address: Testweg, Hausnummer, Komma, 12345 Musterstadt;
+  bei drei Zeilen leer
+Prüfe am Ende im Skript: 21 Zeilen, keine Zeile doppelt.
+```
+
+### Prompt 2: Lehrkräfte
+
+```text
+Erstelle mit einem Skript eine CSV-Datei "zz-lehrkraefte.csv" zum Herunterladen.
+Alle Personen sind frei erfunden.
+Format: UTF-8, Trennzeichen Semikolon, keine Anführungszeichen.
+Erste Zeile genau: first_name;last_name;kuerzel
+Danach genau 20 Datenzeilen:
+- first_name: erfundene Vornamen, auch mit Umlauten
+- last_name: "ZZ " und ein erfundener Nachname, zum Beispiel ZZ Muster
+- kuerzel: ZZ01 bis ZZ20, fortlaufend
+Prüfe am Ende im Skript: 21 Zeilen, kein Kürzel doppelt.
+```
+
+### Prompt 3: iPads
+
+```text
+Erstelle mit einem Skript eine CSV-Datei "zz-ipads.csv" zum Herunterladen.
+Format: UTF-8, Trennzeichen Semikolon, keine Anführungszeichen.
+Erste Zeile genau: serial_number;ipad_type;storage_capacity;status
+Danach genau 20 Datenzeilen:
+- serial_number: ZZTEST0101 bis ZZTEST0120, fortlaufend
+- ipad_type: bei jeder zehnten Zeile staff, sonst student
+- storage_capacity: zufällig 64gb, 128gb oder 256gb
+- status: leer
+Prüfe am Ende im Skript: 21 Zeilen, keine Seriennummer doppelt.
+```
+
+### Danach aufräumen
+
+**TASK 3** in [`supabase/operator-tasks.sql`](supabase/operator-tasks.sql) leert eine Schule nach dem Probelauf. Die Hinweise stehen in der Datei.
+
+**Vorsicht:** TASK 3 löscht **alle** Schüler, Lehrkräfte, iPads und Dokumente der Schule, nicht nur die Testdaten. Führen Sie es nur aus, solange noch keine echten Daten eingetragen sind.
