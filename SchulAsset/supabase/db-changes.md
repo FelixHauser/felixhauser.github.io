@@ -250,3 +250,16 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 - Edge Functions, the SQL Editor and admins are not limited by the triggers.
 
 **Tested (2026-12-27):** 101 checks in a local copy, the real pages against it (11), and 37 checks on the real database with the test iPad `ZZTESTMY50RMJV` and two test families, including forbidden requests with a family's login.
+
+## 2026-12-27 — Leihvertrag versions in the database
+
+**Why:** OpenSpec change `manage-leihvertrag-in-app`. A new version of the Leihvertrag needed a new folder, an entry in a list and a push. Now it is prepared and published on the admin page "Leihvertrag".
+
+**SQL (in this order):**
+1. `supabase/contract-versions.sql` — table `contract_versions` (text, PDF as base64, positions of signature and parent's name), access rules (everybody with a login reads published versions, only admins see the draft and write), trigger `guard_contract_version`: published versions cannot be changed or deleted, by nobody. Check: four lines "OK" (seen by Marçal).
+2. Version 2.1_2025 published from the local page; text and PDF have the same SHA-256 fingerprints as the files in `leihvertrag/2.1_2025/`.
+3. `supabase/contract-versions-signing.sql` — `guard_portal_terms()` accepts only the current version or one replaced less than 24 hours ago. `portal-access.sql` contains the same function. Check: two lines "OK" (seen by Marçal).
+
+**Rollback:** the function without the version check is at the end of the second file. The table can stay.
+
+**Emergency only:** to correct a published version by hand, the trigger has to be switched off in the SQL Editor (command in the first file). Never do this once a family has signed the version.

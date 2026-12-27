@@ -75,7 +75,6 @@ const ADMIN_PANEL_SECTIONS = [
     title: 'Schule',
     render: () => {
       const s = window.SCHOOL || {};
-      const contract = findContract(CURRENT_CONTRACT);
       return `
         <div class="detail-card">
           <div class="detail-field"><span>Name</span><strong>${escapeHtml(s.name || '–')}</strong></div>
@@ -85,15 +84,17 @@ const ADMIN_PANEL_SECTIONS = [
             <img src="${escapeHtml(s.logo || '')}" alt="" class="panel-logo-preview">
           </div>
           <div class="detail-field"><span>Leihvertrag</span>
-            <span><strong>Version ${escapeHtml(contract.id)}</strong> · seit ${formatDate(contract.usedSince)} ·
-              <a href="${escapeHtml(contract.pdfUrl)}" target="_blank" rel="noopener">PDF ansehen</a></span>
+            <span id="panel-contract">wird geladen…</span>
           </div>
         </div>
-        <p class="panel-hint">Diese Werte stehen in der Datei <code>school-config.js</code>.
+        <div class="action-group-rows panel-rows-below">
+          ${_panelRow('Leihvertrag verwalten', "routeToHash('contract')", 'Neue Version vorbereiten und veröffentlichen, frühere Versionen')}
+        </div>
+        <p class="panel-hint">Name, Schulträger und Logo stehen in der Datei <code>school-config.js</code>.
           Zum Ändern die Datei bearbeiten bzw. die Logo-Datei ersetzen, dann
-          <code>./bump-version.sh</code> ausführen und hochladen. Eine neue Version des Leihvertrags
-          wird in <code>leihvertrag/versions.js</code> eingetragen (Anleitung dort).</p>`;
+          <code>./bump-version.sh</code> ausführen und hochladen.</p>`;
     },
+    after: () => _showPanelContract(),
   },
   {
     title: 'Systemprüfung',
@@ -102,6 +103,19 @@ const ADMIN_PANEL_SECTIONS = [
       <div id="syscheck-results" class="syscheck-results"></div>`,
   },
 ];
+
+// Version, date and blank PDF of the current Leihvertrag.
+async function _showPanelContract() {
+  const set = html => { const el = document.getElementById('panel-contract'); if (el) el.innerHTML = html; };
+  try {
+    const c = await loadCurrentContract();
+    const text = `<strong>Version ${escapeHtml(c.id)}</strong> · seit ${formatDate(c.published_at)}`;
+    set(text);
+    set(`${text} · <a href="${await contractPdfUrl(c.id)}" target="_blank" rel="noopener">PDF ansehen</a>`);
+  } catch (e) {
+    set(`<span class="error-inline">${escapeHtml(e.message)}</span>`);
+  }
+}
 
 function renderAdminPanel() {
   const container = document.getElementById('view-container');
@@ -175,6 +189,7 @@ async function runSystemCheck() {
     ...tables.map(t => ({ id: 'db-' + t, label: 'Datenbank: ' + t })),
     ...functions.map(f => ({ id: 'fn-' + f, label: 'Funktion: ' + f })),
     { id: 'testdata', label: 'Testdaten (Seriennummer ZZ…)' },
+    { id: 'contract', label: 'Leihvertrag' },
     { id: 'logo',     label: 'Logo-Datei' },
     { id: 'version',  label: 'Dateiversion' },
   ];
@@ -207,6 +222,16 @@ async function runSystemCheck() {
       else       _checkRow('testdata', 'Testdaten (Seriennummer ZZ…)', 'ok', 'keine gefunden');
     } catch (e) {
       _checkRow('testdata', 'Testdaten (Seriennummer ZZ…)', 'error', e.message);
+    }
+  })());
+
+  jobs.push((async () => {
+    try {
+      const { id } = await loadCurrentContract();
+      await window.PDFLib.PDFDocument.load((await loadContractFile(id)).pdf);
+      _checkRow('contract', 'Leihvertrag', 'ok', `Version ${id} ist veröffentlicht, das PDF ist lesbar`);
+    } catch (e) {
+      _checkRow('contract', 'Leihvertrag', 'error', e.message + ' Familien können nicht unterschreiben.');
     }
   })());
 

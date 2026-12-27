@@ -5,6 +5,7 @@
 --   PART 3 (rollback) is commented out, so it does not run by accident.
 -- Running it again is safe. No column and no stored data is changed.
 -- Logged in supabase/db-changes.md.
+-- Needs the table contract_versions (contract-versions.sql) since the change `manage-leihvertrag-in-app`.
 --
 -- Why: the browser talks directly to the database. What the portal page hides is only protected
 -- if these rules protect it. Policies choose the ROWS, the triggers protect the CONTENT.
@@ -167,6 +168,15 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('portal_terms'), hashtext(NEW.ipad_id::text));
   IF public.portal_document_time('terms_accepted', NULL) IS NOT NULL THEN
     RAISE EXCEPTION 'The Leihvertrag is already signed' USING ERRCODE = '42501';
+  END IF;
+  -- Only the current version, or one that was replaced less than 24 hours ago (the family may have
+  -- had it open while the new one was published).
+  IF NOT EXISTS (SELECT 1 FROM public.contract_versions v
+                  WHERE v.id = NEW.terms_version AND v.published_at IS NOT NULL
+                    AND NOT EXISTS (SELECT 1 FROM public.contract_versions n
+                                     WHERE n.published_at > v.published_at
+                                       AND n.published_at <= now() - interval '24 hours')) THEN
+    RAISE EXCEPTION 'This version of the Leihvertrag is not valid' USING ERRCODE = '42501';
   END IF;
   NEW.accepted_at    := date_trunc('milliseconds', now());
   NEW.invalidated_at := NULL;
@@ -332,7 +342,7 @@ SELECT 'family rules', CASE WHEN count(*) = 12 AND bool_and(COALESCE(qual, with_
 UNION ALL
 SELECT 'no other new rules', CASE WHEN count(*) = 0 THEN 'OK' ELSE 'WRONG: ' || string_agg(policyname, ', ') END
   FROM pg_policies WHERE schemaname = 'public' AND policyname NOT LIKE 'student_%'
-   AND COALESCE(qual, with_check) NOT LIKE '%admin%' AND policyname <> 'Users can read their own role'
+   AND COALESCE(qual, with_check) NOT LIKE '%admin%' AND policyname NOT IN ('Users can read their own role', 'read_published_contracts')
 UNION ALL
 SELECT 'unused rights withdrawn', CASE WHEN count(*) = 0 THEN 'OK' ELSE 'WRONG: ' || count(*) END
   FROM information_schema.role_table_grants

@@ -71,6 +71,7 @@ const VIEW_RENDERERS = {
   activity:       () => renderActivity(),
   admin:          () => renderAdminPanel(),
   admins:         () => renderAdmins(),
+  contract:       () => renderContract(),
   'ipad-detail':  () => renderIpadDetail(),
   'pupil-detail': () => renderPupilDetail(),
   'staff-detail': () => renderStaffDetail(),

@@ -39,9 +39,6 @@ const EVENT_LABELS = {
 const DAMAGE_LABELS    = { screen: 'Display', water: 'Wasserschaden', other: 'Sonstiges' };
 const CONDITION_LABELS = { neuwertig: 'Neuwertig', ohne_maengel: 'Ohne Mängel', mit_maengeln: 'Mit Mängeln' };
 
-// The blank contract (the current template — not necessarily the version the family signed).
-const LEIHVERTRAG_TEMPLATE = findContract(CURRENT_CONTRACT).pdfUrl;
-
 // ---- State ----
 
 let _current  = null;   // { ipad_id, serial_number, owner_name } of the result on screen
@@ -203,6 +200,7 @@ async function showLookupDetails() {
   }
 
   detailsEl.innerHTML = buildDetailsHtml(data);
+  showTemplateLink();
 }
 
 function buildDetailsHtml(d) {
@@ -239,7 +237,7 @@ function buildDetailsHtml(d) {
   const termsCard = `
     <div class="detail-card">
       ${termsRows}
-      ${rowHtml('Vorlage', `<a class="lookup-link" href="${LEIHVERTRAG_TEMPLATE}" target="_blank" rel="noopener">Aktuelle Vorlage ansehen (PDF)</a>`)}
+      ${rowHtml('Vorlage', '<span id="lookup-template">wird geladen…</span>')}
     </div>`;
 
   // Übergabeprotokoll, as text
@@ -289,6 +287,18 @@ function buildDetailsHtml(d) {
       ${buildHistoryHtml(history)}
     </div>
   `;
+}
+
+// Fills in the link to the blank contract (the current version, not necessarily the signed one).
+async function showTemplateLink() {
+  const el = document.getElementById('lookup-template');
+  if (!el) return;
+  try {
+    const { id } = await loadCurrentContract();
+    el.innerHTML = `<a class="lookup-link" href="${await contractPdfUrl(id)}" target="_blank" rel="noopener">Aktuelle Vorlage ansehen (PDF)</a>`;
+  } catch (e) {
+    el.textContent = e.message;
+  }
 }
 
 function toggleVerlauf() {

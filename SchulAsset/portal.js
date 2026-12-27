@@ -340,11 +340,11 @@ function _renderStep(step) {
 
 // Loads the text of the current version into the dialog. Signing is only possible once it is shown.
 async function loadContract() {
-  const contract = findContract(CURRENT_CONTRACT);
   const textEl   = document.getElementById('terms-text');
   const errorEl  = document.getElementById('terms-load-error');
   const btn      = document.getElementById('terms-accept-btn');
 
+  let contract;
   _shownContract  = null;
   btn.disabled    = true;
   btn.textContent = t('portal.termsAcceptBtn');
@@ -354,10 +354,9 @@ async function loadContract() {
   textEl.textContent = t('portal.loading');
 
   try {
-    const response = await fetch(contract.textUrl);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    contract = await loadCurrentContract();
     const pupil = _ipad.pupils || {};
-    textEl.innerHTML = contractTextToHtml(await response.text(), {
+    textEl.innerHTML = contractTextToHtml(contract.body_text, {
       schueler:     [pupil.last_name, pupil.first_name].filter(Boolean).join(', ') || '—',
       adresse:      pupil.address || '—',
       schule:       window.SCHOOL?.name || '—',
@@ -374,10 +373,19 @@ async function loadContract() {
   }
 
   document.getElementById('terms-version').textContent = `Version ${contract.id}`;
-  document.getElementById('terms-pdf-link').href       = contract.pdfUrl;
   document.getElementById('terms-meta').hidden         = false;
   _shownContract = contract;
   btn.disabled   = false;
+
+  // The link to the blank PDF appears as soon as the file is there. Signing works without it.
+  const linkEl = document.getElementById('terms-pdf-link');
+  linkEl.hidden = true;
+  try {
+    linkEl.href   = await contractPdfUrl(contract.id);
+    linkEl.hidden = false;
+  } catch (e) {
+    console.error('Contract PDF could not be loaded:', e);
+  }
 }
 
 async function acceptTerms() {
@@ -457,7 +465,7 @@ async function _download(makeDocument) {
   } catch (e) {
     console.error('Download error:', e);
     alert(e.code === 'unknown_contract' ? t('portal.leihvertrag.noTemplate')
-      : e.code === 'font'               ? t('portal.errorGeneric')
+      : e.code === 'font' || e.code === 'contract_load' ? t('portal.errorGeneric')
       : t('portal.downloadFailed') + '\n' + (e.message || e));
   }
 }

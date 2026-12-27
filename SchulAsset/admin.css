@@ -1506,3 +1506,48 @@ body {
 .lr-print-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-top: 1rem; font-size: 0.85rem; color: var(--text-secondary); }
 .lr-print .btn-primary { background: var(--navy); color: #fff; border: none; border-radius: 8px; padding: 0.7rem 1.1rem; font: inherit; font-weight: 600; cursor: pointer; }
 .lr-print .btn-primary:disabled { opacity: 0.5; cursor: default; }
+
+/* ---- Page "Leihvertrag" (views/contract.js) ---- */
+.panel-rows-below { margin-top: 0.75rem; }
+#ct-body .section-title { margin: 1.5rem 0 0.75rem; }
+#ct-body .section-title:first-child { margin-top: 0.5rem; }
+.ct-current { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.9rem 1rem; }
+.ct-current + .ct-current { border-top: 1px solid var(--border-light); }
+.ct-muted { color: var(--text-muted); font-size: 0.85rem; margin-left: 0.4rem; }
+.ct-buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.ct-guide { margin-top: 1rem; font-size: 0.9rem; line-height: 1.55; }
+.ct-guide summary { font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+.ct-guide ol { padding-left: 1.4rem; margin: 0.75rem 0; max-width: 760px; }
+.ct-guide li { margin-bottom: 0.4rem; }
+.ct-guide h4 { margin: 1.1rem 0 0.4rem; }
+.ct-guide p { margin: 0.4rem 0; max-width: 760px; }
+.ct-guide code, .ct-fields code { background: var(--border-light); padding: 0 0.3rem; border-radius: 4px; }
+.ct-table { border-collapse: collapse; background: var(--surface); }
+.ct-table th, .ct-table td { border: 1px solid var(--border); padding: 0.35rem 0.7rem; text-align: left; vertical-align: top; }
+.ct-form { padding: 1.1rem; }
+.ct-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+.ct-columns > * { min-width: 0; margin: 0; }
+#ct-text { height: 60vh; font-family: ui-monospace, Menlo, monospace; font-size: 0.82rem; line-height: 1.5; resize: vertical; }
+.ct-preview { height: 60vh; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 1rem;
+  font-size: 0.875rem; color: var(--text-secondary); line-height: 1.6; overflow-wrap: anywhere; background: #fff; }
+.ct-preview h3 { font-size: 1.05rem; color: var(--text-primary); margin-bottom: 0.4rem; }
+.ct-preview h4 { font-size: 0.92rem; color: var(--text-primary); margin: 1.2rem 0 0.5rem; }
+.ct-preview p { margin-bottom: 0.6rem; }
+.ct-preview ul { padding-left: 2.9rem; margin-bottom: 0.6rem; }
+.ct-preview .terms-point { display: flex; gap: 0.5rem; }
+.ct-preview .terms-point span:first-child { flex: 0 0 1.9rem; }
+.ct-fields { list-style: none; padding: 0; margin: 0.5rem 0; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; font-size: 0.82rem; }
+.ct-missing, .ct-warning { color: var(--red-text); }
+.ct-warning { background: var(--red-bg); border-radius: 8px; padding: 0.5rem 0.8rem; margin: 0.4rem 0; font-size: 0.88rem; }
+.ct-ok { color: #15803d; margin: 0.4rem 0; font-size: 0.88rem; }
+#ct-body .btn-action-detail { background: #fff; color: var(--navy); border: 1.5px solid var(--border); border-radius: 8px;
+  padding: 0.6rem 1rem; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+#ct-body .btn-action-detail:disabled { opacity: 0.5; cursor: default; }
+#ct-body .ct-danger { color: var(--red-text); }
+.ct-publish { border-top: 1px solid var(--border-light); margin-top: 1rem; padding-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.9rem; }
+.ct-publish label { flex: 1 1 260px; font-size: 0.9rem; }
+#ct-body .ct-publish-btn { background: var(--navy); color: #fff; }
+@media (max-width: 800px) {
+  .ct-columns { grid-template-columns: 1fr; }
+  #ct-text, .ct-preview { height: 45vh; }
+}

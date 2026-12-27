@@ -75,12 +75,17 @@ function _pdfData(data, hasLetter) {
     [key, typeof value === 'string' && key !== 'signature_url' ? _pdfText(value, hasLetter) : value]));
 }
 
-// Opens a PDF template for pdf-lib together with the font.
-async function _openTemplate(url) {
-  const [response, fontkit, fontFile] = await Promise.all([fetch(url), _loadFontkit(), _loadFont('Regular')]);
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+// Opens a PDF template for pdf-lib together with the font. source = address of a file, or its bytes.
+async function _openTemplate(source) {
+  const load = async () => {
+    if (typeof source !== 'string') return source;
+    const response = await fetch(source);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.arrayBuffer();
+  };
+  const [bytes, fontkit, fontFile] = await Promise.all([load(), _loadFontkit(), _loadFont('Regular')]);
 
-  const pdfDoc = await window.PDFLib.PDFDocument.load(await response.arrayBuffer());
+  const pdfDoc = await window.PDFLib.PDFDocument.load(bytes);
   pdfDoc.registerFontkit(fontkit);
   const font    = await pdfDoc.embedFont(fontFile, { subset: true });   // only the used letters go into the file
   const letters = new Set(font.getCharacterSet());
@@ -89,21 +94,19 @@ async function _openTemplate(url) {
 
 
 // ── Leihvertrag ───────────────────────────────────────────────────
-// Template: leihvertrag/<version>/vertrag.pdf (pdf-lib), always the version that was SIGNED.
-// Form field names:
+// Template: the PDF of the version that was SIGNED, from the database (contracts.js).
+// Form field names (views/contract.js checks them before a version can be saved):
 //   last_name, first_name, address, school_name (hardcoded),
 //   erz_last_name, erz_first_name, erz_address,
-//   seriual_number (typo in PDF), accepted_at, text_12ihoi (Marl, den date)
+//   seriual_number (typo in the first PDF; serial_number works too), accepted_at,
+//   signature and guardian_name (optional, they only mark a place and are removed)
 //
 // terms        = the terms_acceptance row (version, names, guardian, signature)
 // currentPupil = the pupil of the iPad, ONLY if the contract belongs to the current assignment,
 //                otherwise null. Used for older rows without a stored name.
-// Errors carry a code: 'unknown_contract' (no files for this version) or 'no_name'.
+// Errors carry a code: 'unknown_contract' (no such version), 'contract_load' or 'no_name'.
 async function generateLeihvertrag(terms, serialNumber, currentPupil) {
-  const contract = findContract(terms.terms_version);
-  if (!contract) {
-    throw Object.assign(new Error(`Für die Vertragsversion ${terms.terms_version} gibt es keine Vorlage.`), { code: 'unknown_contract' });
-  }
+  const contract = await loadContractFile(terms.terms_version);
 
   const pupil = terms.pupil_last_name
     ? { first_name: terms.pupil_first_name, last_name: terms.pupil_last_name, address: terms.pupil_address }
@@ -112,9 +115,18 @@ async function generateLeihvertrag(terms, serialNumber, currentPupil) {
     throw Object.assign(new Error('Bei diesem Vertrag ist kein Name gespeichert, und das iPad gehört inzwischen jemand anderem.'), { code: 'no_name' });
   }
 
-  const { pdfDoc, form, font, hasLetter } = await _openTemplate(contract.pdfUrl);
+  _downloadPdf(await makeLeihvertragPdf(contract, terms, serialNumber, pupil), `Leihvertrag_${serialNumber}.pdf`);
+}
+
+// Fills the PDF of a contract version and returns its bytes. Also used for the preview of a draft.
+// contract = { pdf, signature, guardianName }, see loadContractFile() in contracts.js.
+async function makeLeihvertragPdf(contract, terms, serialNumber, pupil) {
+  const { pdfDoc, form, font, hasLetter } = await _openTemplate(contract.pdf);
   const lastPage = pdfDoc.getPages().at(-1);
   const text     = value => _pdfText(value || '', hasLetter);
+
+  // These two only mark a place; the place itself is stored with the version.
+  for (const name of ['signature', 'guardian_name']) _removeField(form, name);
 
   // The template repeats the parent's name just above "Unterschrift Schulleitung", where it looks
   // like the school's signature. It is left out there and written at the family's line below.
@@ -128,7 +140,7 @@ async function generateLeihvertrag(terms, serialNumber, currentPupil) {
   form.getTextField('erz_last_name').setText(text(terms.erz_last_name));
   form.getTextField('erz_first_name').setText(text(terms.erz_first_name));
   form.getTextField('erz_address').setText(text(terms.erz_address));
-  form.getTextField('seriual_number').setText(text(serialNumber));
+  form.getTextField(form.getFieldMaybe('serial_number') ? 'serial_number' : 'seriual_number').setText(text(serialNumber));
   form.getTextField('accepted_at').setText(_d(terms.accepted_at));
   // text_12ihoi = "Dieses Dokument wurde digital erstellt..." — keep pre-filled text, do not overwrite
 
@@ -155,15 +167,31 @@ async function generateLeihvertrag(terms, serialNumber, currentPupil) {
     }
   }
 
-  const pdfBytes = await pdfDoc.save();
-  const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+  return pdfDoc.save();
+}
+
+function _downloadPdf(bytes, fileName) {
   const a    = document.createElement('a');
-  a.href     = URL.createObjectURL(blob);
-  a.download = `Leihvertrag_${serialNumber}.pdf`;
+  a.href     = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  a.download = fileName;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(a.href);
+}
+
+// Removes a form field completely (all its places on all pages), if it exists.
+function _removeField(form, name) {
+  const field = form.getFieldMaybe(name);
+  if (!field) return;
+  const places = field.acroField.getWidgets().map(widget => widget.dict);
+  for (const page of form.doc.getPages()) {
+    const onPage = page.node.Annots();
+    for (let i = (onPage?.size() ?? 0) - 1; i >= 0; i--) {
+      if (places.includes(onPage.lookup(i))) onPage.remove(i);
+    }
+  }
+  form.acroForm.removeField(field.acroField);
 }
 
 // A form field can appear at several places of a PDF. This removes it from one page only.
