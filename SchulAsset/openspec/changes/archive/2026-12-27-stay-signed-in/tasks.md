@@ -17,10 +17,10 @@
 ## 3. Going live
 
 - [x] 3.1 Commit and push only after Marçal's OK
-- [ ] 3.2 Live site with a made-up admin: session keeps the level "password and code" after a renewal, sign out one and all devices
-- [ ] 3.3 Marçal switches it on in the own Firefox, closes and reopens it
+- [x] 3.2 Live site with a made-up admin: session keeps the level "password and code" after a renewal, sign out one and all devices
+- [x] 3.3 Marçal switches it on in the own Firefox, closes and reopens it
 
 ## 4. Finish
 
-- [ ] 4.1 Update `CLAUDE.md`, `statusquo.md`, `TODO.md`
-- [ ] 4.2 Commit and push only after Marçal's OK
+- [x] 4.1 Update `CLAUDE.md`, `statusquo.md`, `TODO.md`
+- [x] 4.2 Commit and push only after Marçal's OK
