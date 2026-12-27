@@ -31,14 +31,7 @@ async function renderSchnellsuche() {
       <div id="search-result" class="search-result-area"></div>
     </div>
 
-    <!-- QR scanner modal -->
-    <div id="qr-modal" class="qr-modal" hidden>
-      <div class="qr-modal-inner">
-        <p class="qr-hint">Kamera auf den QR-Code richten</p>
-        <div id="qr-reader"></div>
-        <button class="btn-qr-cancel" onclick="closeQrScanner()">Abbrechen</button>
-      </div>
-    </div>
+    ${qrScannerHtml()}
   `;
 
   document.getElementById('sn-input').addEventListener('keydown', e => {
@@ -93,12 +86,33 @@ async function schnellsucheSearch() {
   `).join('');
 }
 
-function openQrScanner() {
+// ---- QR scanner (also used by views/leaver-return.js) ----
+
+function qrScannerHtml() {
+  return `
+    <div id="qr-modal" class="qr-modal" hidden>
+      <div class="qr-modal-inner">
+        <p class="qr-hint">Kamera auf den QR-Code richten</p>
+        <div id="qr-reader"></div>
+        <button class="btn-qr-cancel" onclick="closeQrScanner()">Abbrechen</button>
+      </div>
+    </div>`;
+}
+
+// onFound(text) is called once with the content of the QR code.
+function openQrScanner(onFound = _searchScanned) {
   document.getElementById('qr-modal').hidden = false;
 
   _qrScanner = new Html5Qrcode('qr-reader');
 
   const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+  let done = false;   // the camera may report the same code several times
+  const onQrSuccess = text => {
+    if (done) return;
+    done = true;
+    closeQrScanner();
+    onFound(text);
+  };
 
   _qrScanner.start({ facingMode: 'environment' }, config, onQrSuccess, () => {})
     .catch(() => {
@@ -106,9 +120,8 @@ function openQrScanner() {
     });
 }
 
-function onQrSuccess(decodedText) {
+function _searchScanned(decodedText) {
   document.getElementById('sn-input').value = decodedText;
-  closeQrScanner();
   schnellsucheSearch();
 }
 

@@ -67,6 +67,7 @@ const VIEW_RENDERERS = {
   pupils:         () => renderPupilList(),
   staff:          () => renderStaffList(),
   meldungen:      () => renderMeldungen(),
+  'leaver-return': () => renderLeaverReturn(),
   activity:       () => renderActivity(),
   admin:          () => renderAdminPanel(),
   admins:         () => renderAdmins(),
@@ -300,6 +301,7 @@ const FAILED_STEP_TEXT = {
   status_lost:     'Der Status wurde nicht auf „Verloren“ gesetzt. Bitte setzen Sie ihn über „Status ändern“.',
   terms_assign:    'Der alte Leihvertrag gilt noch als unterschrieben. Bitte heben Sie die Zuweisung auf und weisen Sie das iPad neu zu.',
   terms_remove:    'Der alte Leihvertrag wurde nicht zurückgesetzt. Bitte prüfen Sie bei der nächsten Zuweisung, dass er nicht mehr als unterschrieben gilt.',
+  pupil_inactive:  'Der Schüler / die Schülerin ist noch „aktiv“. Bitte auf der Seite der Person „Als ausgeschieden markieren“ wählen.',
   password:        'Das alte Portalpasswort gilt noch, die bisherige Familie kann sich weiterhin anmelden. Die nächste Zuweisung setzt ein neues Passwort.',
 };
 

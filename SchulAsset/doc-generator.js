@@ -448,6 +448,20 @@ async function generateUebergabeprotokoll(data) {
   doc.save(`Übergabeprotokoll_${data.serial_number}.pdf`);
 }
 
+// Accessories lent with every iPad (Leihvertrag). A Rückgabeprotokoll stores the codes of the
+// parts that were NOT returned in `missing_items`; [] = all returned, null = not recorded
+// (protocols before 2026-12-27).
+const ACCESSORIES = [
+  { code: 'huelle',     label: 'Schutzhülle mit Tastatur' },
+  { code: 'netzgeraet', label: 'Netzgerät' },
+  { code: 'netzkabel',  label: 'Netzkabel' },
+];
+
+// German names of the missing parts, or of the returned ones (missing = false).
+function accessoryLabels(missingItems, missing = true) {
+  return ACCESSORIES.filter(a => missingItems.includes(a.code) === missing).map(a => a.label);
+}
+
 async function generateRueckgabeprotokoll(data) {
   const doc = await _createPdf();
   data = _pdfData(data, doc.hasLetter);
@@ -464,11 +478,19 @@ async function generateRueckgabeprotokoll(data) {
   doc.setFont('LiberationSans', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(30, 30, 30);
-  const retLines = doc.splitTextToSize(
-    'Hiermit bestätige ich die Rückgabe: Apple iPad einschließlich Schutzhülle, Tastatur, Netzgerät, Netzkabel', 170
+  const accessoriesKnown = Array.isArray(data.missing_items);
+  const retLines = doc.splitTextToSize(accessoriesKnown
+    ? 'Hiermit bestätige ich die Rückgabe: ' + ['Apple iPad', ...accessoryLabels(data.missing_items, false)].join(', ')
+    : 'Hiermit bestätige ich die Rückgabe: Apple iPad einschließlich Schutzhülle, Tastatur, Netzgerät, Netzkabel', 170
   );
   doc.text(retLines, 20, y);
   y += retLines.length * 4.5 + 6;
+  if (accessoriesKnown && data.missing_items.length) {
+    doc.setFont('LiberationSans', 'bold');
+    doc.setTextColor(170, 30, 30);
+    doc.text('NICHT zurückgegeben: ' + accessoryLabels(data.missing_items).join(', '), 20, y);
+    y += 8;
+  }
   y = _check(doc, 20, y, !!data.notes, 'Weiteres Zubehör: ' + (data.notes || '—'));
   y += 3;
   y = _section(doc, 'Zustand', y);

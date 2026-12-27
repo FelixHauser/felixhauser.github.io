@@ -209,3 +209,29 @@ ORDER BY table_name, column_name;
 ALTER TABLE public.schadenmeldung DROP COLUMN person_first_name, DROP COLUMN person_last_name, DROP COLUMN erz_first_name, DROP COLUMN erz_last_name, DROP COLUMN erz_address;
 ALTER TABLE public.verlustmeldung DROP COLUMN person_first_name, DROP COLUMN person_last_name, DROP COLUMN erz_first_name, DROP COLUMN erz_last_name, DROP COLUMN erz_address;
 ```
+
+## 2026-12-27 — missing accessories and pupil stored with each Rückgabeprotokoll
+
+**Why:** OpenSpec change `leaver-return-desk`. The protocol always said that Schutzhülle, Netzgerät and Netzkabel were returned. `missing_items` holds the parts that were not (`huelle`, `netzgeraet`, `netzkabel`; empty = all returned, NULL = not recorded, protocols before this change). `pupil_id` gives the list "Fehlendes Zubehör" the address. No new policy: admins may already read and write the table. Run it BEFORE the new pages are published, otherwise creating a Rückgabeprotokoll and the page "Pending" fail.
+
+```sql
+ALTER TABLE public.rueckgabeprotokoll
+  ADD COLUMN pupil_id            uuid REFERENCES public.pupils(id) ON DELETE SET NULL,
+  ADD COLUMN missing_items       text[],
+  ADD COLUMN missing_resolved_at timestamptz,
+  ADD COLUMN missing_resolved_by text;
+
+NOTIFY pgrst, 'reload schema';
+```
+
+**Check afterwards** (must list five rows; `id` and `pupil_id` must be `uuid`):
+```sql
+SELECT column_name, data_type FROM information_schema.columns
+WHERE table_schema = 'public' AND table_name = 'rueckgabeprotokoll'
+  AND column_name IN ('id', 'pupil_id', 'missing_items', 'missing_resolved_at', 'missing_resolved_by');
+```
+
+**Rollback** (deletes the recorded missing parts; first put the previous pages online again):
+```sql
+ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_items, DROP COLUMN missing_resolved_at, DROP COLUMN missing_resolved_by;
+```

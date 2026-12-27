@@ -1457,3 +1457,40 @@ body {
   border-radius: 8px;
   font-size: 0.85rem;
 }
+
+/* ── Rückgabe Abgänger (views/leaver-return.js) ── */
+#lr-body { margin-top: 1rem; max-width: 640px; }
+.lr-scan { width: auto; padding: 0 1rem; font-weight: 600; white-space: nowrap; }
+.lr-person { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 1rem; font-size: 1.05rem; }
+.lr-main-btn { width: 100%; padding: 0.8rem; margin-top: 0.75rem; }
+.lr-done { margin-bottom: 0.75rem; }
+.lr-done .btn-doc-download { margin-left: 0.75rem; }
+
+.lr-summary { border: 1px solid var(--border); border-radius: 8px; margin: 0.9rem 0; }
+.lr-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0.9rem; font-size: 0.95rem; }
+.lr-row + .lr-row { border-top: 1px solid var(--border-light); }
+.lr-row span { color: var(--text-secondary); flex-shrink: 0; }
+.lr-row strong { text-align: right; overflow-wrap: anywhere; }
+.lr-missing, .lr-missing span { background: var(--red-bg); color: var(--red-text); }
+
+/* Signature: covers the whole screen, so the pupil sees no menu and nobody else's data. */
+.lr-sign { position: fixed; inset: 0; z-index: 1000; background: var(--bg); overflow-y: auto; padding: 1.25rem; }
+.lr-sign[hidden] { display: none; }
+.lr-sign-card { max-width: 640px; margin: 0 auto; background: var(--surface); border-radius: 12px; padding: 1.5rem; }
+.lr-sign-label { font-weight: 600; margin-bottom: 0.4rem; }
+/* Same shape as the signature in the PDF (100 × 33 mm), so it is not distorted there. */
+.lr-canvas { display: block; width: 100%; aspect-ratio: 100 / 33; border: 1.5px solid var(--border); border-radius: 8px; touch-action: none; }
+.lr-sign-buttons { display: flex; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; }
+.lr-sign-buttons button { padding: 0.8rem 1.2rem; }
+
+#lr-body .btn-primary, .lr-sign .btn-primary, .lr-sign .btn-secondary {
+  border: 1.5px solid var(--navy); border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer;
+}
+#lr-body .btn-primary, .lr-sign .btn-primary { background: var(--navy); color: #fff; }
+.lr-sign .btn-secondary { background: #fff; color: var(--navy); }
+#lr-body button:disabled, .lr-sign button:disabled { opacity: 0.5; cursor: default; }
+
+@media (max-width: 600px) {
+  #lr-sn { flex: 1 0 100%; }       /* number on its own line, the two buttons below */
+  .lr-scan { flex: 1; justify-content: center; }
+}

@@ -65,6 +65,7 @@ async function renderIpadDetail() {
     { data: uebergabe, error: uebergabeError },
     { data: rueckgabe, error: rueckgabeError },
     { data: terms,     error: termsError },
+    { data: signedReturns, error: signedReturnsError },
   ] = await Promise.all([
     supabase
       .from('ipad_history')
@@ -93,6 +94,11 @@ async function renderIpadDetail() {
       .eq('ipad_id', id)
       .is('invalidated_at', null)
       .maybeSingle(),
+    supabase
+      .from('rueckgabeprotokoll')
+      .select('id, accepted_at')
+      .eq('ipad_id', id)
+      .not('accepted_at', 'is', null),
   ]);
 
   if (isStale()) return;
@@ -102,6 +108,7 @@ async function renderIpadDetail() {
   if (uebergabeError) console.error('uebergabeprotokoll query failed:', uebergabeError);
   if (rueckgabeError) console.error('rueckgabeprotokoll query failed:', rueckgabeError);
   if (termsError)     console.error('terms_acceptance query failed:', termsError);
+  if (signedReturnsError) console.error('signed rueckgabeprotokoll query failed:', signedReturnsError);
 
   // Store for document download functions.
   window._detailTerms     = terms;
@@ -111,7 +118,7 @@ async function renderIpadDetail() {
   const uebergabeAccepted = !!(uebergabe?.accepted_at);
   const termsAccepted     = !!(terms?.accepted_at);
 
-  const historyHtml = buildHistoryHtml(history, histError);
+  const historyHtml = buildHistoryHtml(history, histError, signedReturns || []);
 
   document.getElementById('detail-body').innerHTML = `
     <!-- Info card -->
@@ -159,7 +166,9 @@ async function renderIpadDetail() {
 }
 
 // Builds the history timeline HTML.
-function buildHistoryHtml(history, error) {
+// signedReturns: signed Rückgabeprotokolle of this iPad ({ id, accepted_at }); an entry with the
+// same time gets a download button.
+function buildHistoryHtml(history, error, signedReturns = []) {
   if (error) {
     return `<p class="error-inline">Verlauf konnte nicht geladen werden: ${escapeHtml(error.message)}</p>`;
   }
@@ -175,7 +184,12 @@ function buildHistoryHtml(history, error) {
 
   const entries = history.map(entry => {
     const dlLabel = DOWNLOADABLE[entry.event_type];
-    const dlBtn   = dlLabel
+    const signedReturn = entry.event_type === 'returned'
+      && signedReturns.find(r => new Date(r.accepted_at).getTime() === new Date(entry.changed_at).getTime());
+    const dlBtn   = signedReturn
+      ? `<button class="btn-history-download" data-id="${escapeHtml(signedReturn.id)}"
+           onclick="downloadReturnProtocol(this.dataset.id)">↓ Rückgabeprotokoll herunterladen</button>`
+      : dlLabel
       ? `<button class="btn-history-download"
            data-type="${escapeHtml(entry.event_type)}" data-at="${escapeHtml(entry.changed_at)}"
            onclick="downloadHistoryDoc(this.dataset.type, this.dataset.at)">
@@ -205,6 +219,13 @@ function buildHistoryHtml(history, error) {
 }
 
 // ---- Document downloads from history ----
+
+async function downloadReturnProtocol(id) {
+  const { data, error } = await supabase.from('rueckgabeprotokoll').select('*').eq('id', id).maybeSingle();
+  if (error || !data) { alert(error ? 'Download fehlgeschlagen: ' + error.message : 'Datensatz nicht gefunden.'); return; }
+  try { await generateRueckgabeprotokoll(data); }
+  catch (e) { alert('Download fehlgeschlagen: ' + (e.message || e)); }
+}
 
 async function downloadHistoryDoc(type, changedAt) {
   const ipad = window._detailIpad;
@@ -821,9 +842,35 @@ async function submitUebergabe() {
 // Admin creates this explicitly when the pupil returns the iPad.
 // The pupil signs it on the portal before the admin clears the assignment.
 
+// Checklist of the accessories, also used by views/leaver-return.js. Nothing is ticked in
+// advance, so that every part is really checked. `missing` = codes of a prepared protocol.
+function accessoryChecklistHtml(missing) {
+  return `
+    <div class="admin-form-group">
+      <label>Zurückgegebenes Zubehör (bitte jedes Teil prüfen)</label>
+      <div class="admin-check-group">
+        ${ACCESSORIES.map(a => `<label><input type="checkbox" name="rg-accessory" value="${a.code}"
+          ${Array.isArray(missing) && !missing.includes(a.code) ? 'checked' : ''}> ${a.label}</label>`).join('')}
+      </div>
+    </div>`;
+}
+
+// Codes of the parts that are not ticked.
+function readMissingAccessories() {
+  const returned = [...document.querySelectorAll('input[name="rg-accessory"]:checked')].map(el => el.value);
+  return ACCESSORIES.map(a => a.code).filter(code => !returned.includes(code));
+}
+
+// A part that is not ticked may be missing or just forgotten, so ask.
+function confirmMissingAccessories(missing) {
+  return missing.length === 0
+    || confirm(`Nicht zurückgegeben: ${accessoryLabels(missing).join(', ')}.\n\nIst das richtig? So steht es dann im Protokoll.`);
+}
+
 function openRueckgabeModal() {
   const adminName = _adminName();
   _openModal('Rückgabeprotokoll erstellen', `
+    ${accessoryChecklistHtml()}
     <div class="admin-form-group">
       <label>Zustand</label>
       <select id="md-rg-condition" onchange="_toggleRgRows()">
@@ -860,6 +907,8 @@ function _toggleRgRows() {
 }
 
 async function submitRueckgabe() {
+  const missing = readMissingAccessories();
+  if (!confirmMissingAccessories(missing)) return;
   _setBusy(true, 'Protokoll erstellen');
 
   const ipad      = window._detailIpad;
@@ -871,7 +920,9 @@ async function submitRueckgabe() {
   const { error } = await supabase.from('rueckgabeprotokoll').insert({
     ipad_id:             ipad.id,
     serial_number:       ipad.serial_number,
+    pupil_id:            ipad.assigned_pupil_id,
     pupil_name:          pupilName,
+    missing_items:       missing,
     kurzel:              (() => { const k = document.getElementById('md-rg-kurzel')?.value.trim() || adminName.split('@')[0]; localStorage.setItem('schulasset_kurzel', k); return k; })(),
     condition,
     maengel:             condition !== 'ohne_maengel' ? (document.getElementById('md-rg-maengel')?.value.trim() || null) : null,

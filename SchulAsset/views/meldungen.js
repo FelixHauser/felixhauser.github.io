@@ -1,9 +1,10 @@
 // Pending view — admin action inbox.
-// Four tabs:
+// Five tabs:
 //   1. Schadenmeldungen  — unresolved damage reports
 //   2. Verlustmeldungen  — unresolved loss reports
 //   3. Übergabe          — terms accepted but no Übergabeprotokoll created yet
 //   4. Rückgabe          — Rückgabeprotokoll signed but iPad still assigned
+//   5. Fehlendes Zubehör — parts that were not returned with an iPad, also of former pupils
 
 const DAMAGE_LABELS = { screen: 'Display', water: 'Wasserschaden', other: 'Sonstiges' };
 
@@ -11,6 +12,7 @@ let _schadenRows   = [];
 let _verlustRows   = [];
 let _uebergabeRows = [];
 let _rueckgabeRows = [];
+let _zubehoerRows  = [];
 
 async function renderMeldungen() {
   const container = document.getElementById('view-container');
@@ -26,6 +28,7 @@ async function renderMeldungen() {
     { data: verlust,  error: ve },
     uebergabe,
     { data: rueckgabe, error: re },
+    { data: zubehoer,  error: ze },
   ] = await Promise.all([
     // All lists are paged (a single query would stop at 1000 rows); 'id' makes the order unique.
     fetchAllRows(() => supabase
@@ -47,9 +50,17 @@ async function renderMeldungen() {
       .not('accepted_at', 'is', null)
       .order('accepted_at', { ascending: false })
       .order('id')),
+    fetchAllRows(() => supabase
+      .from('rueckgabeprotokoll')
+      .select('id, ipad_id, serial_number, pupil_name, missing_items, accepted_at, ipad:ipad_id (status), pupil:pupil_id (id, address)')
+      .not('accepted_at', 'is', null)
+      .not('missing_items', 'is', null)
+      .is('missing_resolved_at', null)
+      .order('accepted_at', { ascending: false })
+      .order('id')),
   ]);
 
-  if (se || ve || re) {
+  if (se || ve || re || ze) {
     document.getElementById('meldungen-body').innerHTML =
       `<p class="error-inline">Daten konnten nicht geladen werden.</p>`;
     return;
@@ -60,6 +71,8 @@ async function renderMeldungen() {
   _uebergabeRows = uebergabe || [];
   // Only show Rückgabe rows where the iPad is still assigned (admin hasn't cleared it yet).
   _rueckgabeRows = (rueckgabe || []).filter(r => r.ipad?.assigned_pupil_id);
+
+  _zubehoerRows  = (zubehoer || []).filter(r => r.missing_items.length > 0);
 
   _renderPendingTab('schaden');
 }
@@ -108,6 +121,7 @@ function _renderPendingTab(tab) {
     { key: 'verlust',   label: 'Verlustmeldungen',  count: _verlustRows.length },
     { key: 'uebergabe', label: 'Übergabe',           count: _uebergabeRows.length },
     { key: 'rueckgabe', label: 'Rückgabe',           count: _rueckgabeRows.length },
+    { key: 'zubehoer',  label: 'Fehlendes Zubehör',  count: _zubehoerRows.length },
   ];
 
   const tabsHtml = `
@@ -224,7 +238,72 @@ function _renderPendingTab(tab) {
         </table>
       </div>
     `;
+
+  } else if (tab === 'zubehoer') {
+    if (_zubehoerRows.length === 0) {
+      body.innerHTML = tabsHtml + '<p class="empty-msg">Kein fehlendes Zubehör.</p>';
+      return;
+    }
+    const rows = _zubehoerRows.map(r => `
+      <tr>
+        <td>${r.pupil
+          ? `<button class="btn-link" onclick="showPupilDetail('${r.pupil.id}')">${escapeHtml(r.pupil_name || '—')}</button>`
+          : escapeHtml(r.pupil_name || '—')}</td>
+        <td>${escapeHtml(r.pupil?.address || '—')}</td>
+        <td><button class="btn-link" onclick="showIpadDetail('${r.ipad_id}')">${escapeHtml(r.serial_number || '—')}</button></td>
+        <td>${escapeHtml(accessoryLabels(r.missing_items).join(', '))}</td>
+        <td>${_fmtDate(r.accepted_at)}</td>
+        <td><button class="btn-resolve" onclick="resolveAccessories('${r.id}')">Nachgereicht</button></td>
+      </tr>
+    `).join('');
+    body.innerHTML = tabsHtml + `
+      <p><button class="btn-history-download" onclick="exportMissingAccessories()">↓ Liste als CSV</button></p>
+      <div class="table-wrap">
+        <table class="data-table" style="cursor:default">
+          <thead><tr>
+            <th>Schüler/in</th><th>Adresse</th><th>iPad</th><th>Fehlt</th><th>Rückgabe am</th><th></th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
   }
+}
+
+// All missing parts of one return were handed in later. The signed protocol itself
+// (missing_items) stays as it is; only the entry is closed.
+async function resolveAccessories(id) {
+  const r = _zubehoerRows.find(x => x.id === id);
+  if (!r) return;
+  const parts = accessoryLabels(r.missing_items).join(', ');
+  if (!confirm(`${r.pupil_name}: Wurde alles nachgereicht?\n\n${parts}`)) return;
+
+  const now = new Date().toISOString();
+  const { data, error } = await supabase.from('rueckgabeprotokoll')
+    .update({ missing_resolved_at: now, missing_resolved_by: _adminName() })
+    .eq('id', id)
+    .is('missing_resolved_at', null)
+    .select('id');
+  if (error) { alert('Fehler: ' + error.message); return; }
+
+  _zubehoerRows = _zubehoerRows.filter(x => x.id !== id);
+  _renderPendingTab('zubehoer');
+  if (!data.length) return;   // somebody else closed it already, with its history entry
+
+  reportFailedSteps([await addHistory({
+    ipad_id: r.ipad_id, event_type: 'returned', status: r.ipad?.status ?? null,
+    assigned_to: r.pupil_name, changed_by: _adminName(), changed_at: now,
+    notes: `Zubehör nachgereicht: ${parts} (${r.pupil_name})`,
+  })]);
+}
+
+function exportMissingAccessories() {
+  _downloadCsv(`fehlendes-zubehoer-${todayIso()}.csv`, buildCsv(
+    ['name', 'address', 'serial_number', 'missing', 'returned_on'],
+    _zubehoerRows.map(r => ({
+      name: r.pupil_name, address: r.pupil?.address, serial_number: r.serial_number,
+      missing: accessoryLabels(r.missing_items).join(', '), returned_on: _fmtDate(r.accepted_at),
+    }))));
 }
 
 async function resolveMeldung(type, id, index) {

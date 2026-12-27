@@ -187,6 +187,25 @@ function _protocolDetails(record, type) {
     `);
   }
 
+  // Which parts came back: the family signs this, so missing parts must be visible.
+  if (type === 'rueckgabe' && Array.isArray(record.missing_items)) {
+    const names = {
+      huelle:     t('portal.protocol.partCase'),
+      netzgeraet: t('portal.protocol.partAdapter'),
+      netzkabel:  t('portal.protocol.partCable'),
+    };
+    const list = missing => Object.keys(names)
+      .filter(code => record.missing_items.includes(code) === missing).map(code => names[code]);
+    const row = (label, value) => `
+      <div class="info-row" style="font-size:0.82rem">
+        <span class="info-key">${label}</span>
+        <span class="info-value">${value}</span>
+      </div>
+    `;
+    rows.push(row(t('portal.protocol.returned'), ['iPad', ...list(false)].join(', ')));
+    if (list(true).length) rows.push(row(t('portal.protocol.missing'), `<strong style="color:var(--red-text)">${list(true).join(', ')}</strong>`));
+  }
+
   if (record.notes) {
     rows.push(`
       <div class="info-row" style="font-size:0.82rem">
