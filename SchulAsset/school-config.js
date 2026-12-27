@@ -22,7 +22,7 @@ window.SCHOOL = {
   name:      'Martin Luther King Schule',
   fullName:  'Martin-Luther-King-Schule Marl',
   authority: 'Stadt Marl',
-  logo:      'mlks_logo.png',
+  logo:      'school_logo.png',
 };
 
 // Fills every <img data-school-logo> with the logo (and its alt text, if it has one)
