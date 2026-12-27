@@ -1,7 +1,7 @@
 # contract-versions Specification
 
 ## Purpose
-Every signed Leihvertrag stays tied to the exact contract version that was shown and signed: versions are kept as protected files, the version and the names are stored with the signature, and the signed PDF is always made from them. A new version only applies to future signatures.
+Every signed Leihvertrag stays tied to the exact contract version that was shown and signed: versions are kept in the database and cannot be changed once published, the version and the names are stored with the signature, and the signed PDF is always made from them. A new version only applies to future signatures.
 ## Requirements
 ### Requirement: The full contract is shown before signing
 The portal SHALL show the complete text of the current contract version, with its version id, before the signature, and SHALL link to the blank PDF of the same version. The contract text SHALL be German in all portal languages.
@@ -38,38 +38,38 @@ Every download of a signed Leihvertrag SHALL use the PDF of the signed version a
 - **THEN** it shows the previous pupil's name and signature, not those of the current pupil
 
 #### Scenario: Unknown version
-- **WHEN** a record has a version without files
+- **WHEN** a record has a version that is not stored
 - **THEN** no PDF is produced and a message says that there is no template for this version
+
+#### Scenario: Version cannot be loaded
+- **WHEN** the connection fails while the version is loaded
+- **THEN** no PDF is produced and the message asks to try again, not that the version is unknown
 
 #### Scenario: Old record without stored name
 - **WHEN** a record has no stored name and the iPad is now assigned to somebody else
 - **THEN** no PDF is produced and a message explains why
 
-### Requirement: Contract versions are kept as files
-Each version SHALL have its own folder with the text and the fillable PDF, and one list SHALL name the versions, their date and the current one. Publishing a new version SHALL NOT need a change to program code or the database.
-
-#### Scenario: New version
-- **WHEN** a folder with text and PDF is added and set as current in the list
-- **THEN** families who have not signed yet see and sign the new version
-- **AND** signatures of the previous version stay unchanged
-
 ### Requirement: Published versions cannot be changed unnoticed
-A check SHALL run before every upload and SHALL stop it when a file of a published version was changed or is missing, when the current version is not in the list, or when a PDF lacks a form field the app fills.
+The database SHALL refuse every change and deletion of a published version, also by admins.
 
-#### Scenario: Published text was edited
-- **WHEN** someone corrects a word in a published version and runs `bump-version.sh`
-- **THEN** it stops and says that a new version is needed
+#### Scenario: Published text is changed
+- **WHEN** an admin's login sends a request that changes the text, the PDF or the name of a published version
+- **THEN** it is refused and the version stays unchanged
 
-#### Scenario: New version
-- **WHEN** a complete new version was added
-- **THEN** the check accepts it and protects it from then on
+#### Scenario: Published version is deleted
+- **WHEN** a request deletes a published version
+- **THEN** it is refused
+
+#### Scenario: Correction
+- **WHEN** a mistake is found in a published version
+- **THEN** it can only be corrected by publishing a new version
 
 ### Requirement: Verwaltung shows the contract version
-Verwaltung SHALL show the current contract version, the date since when SchulAsset uses it and a link to its blank PDF.
+Verwaltung SHALL show the current contract version, the date since when SchulAsset uses it, a link to its blank PDF and the way to the page "Leihvertrag".
 
 #### Scenario: Admin opens Verwaltung
 - **WHEN** an admin opens Verwaltung
-- **THEN** the section "Schule" shows the version and the link
+- **THEN** the section "Schule" shows the version, the link and the entry "Leihvertrag verwalten"
 
 ### Requirement: A new version does not affect existing signatures
 Publishing a new version SHALL NOT make an existing signature invalid and SHALL NOT ask a family to sign again for the same assignment.
@@ -114,6 +114,33 @@ The signed Leihvertrag SHALL show the parent's or guardian's name on the last pa
 - **THEN** it is printed smaller and stays on the page
 
 #### Scenario: Position missing in a new version
-- **WHEN** a new contract version has no position for the name and `bump-version.sh` runs
-- **THEN** it stops and says what is missing
+- **WHEN** a version without a position for the name or the signature is to be published
+- **THEN** publishing is refused and the page says what is missing
+
+### Requirement: Contract versions are kept in the database
+Each version SHALL be stored once in the database with its text, its fillable PDF and the positions of signature and parent's name. The version published last SHALL be the current one. Publishing a new version SHALL NOT need a change to program code or files on the server.
+
+#### Scenario: New version
+- **WHEN** an admin publishes a new version
+- **THEN** families who have not signed yet see and sign it
+- **AND** signatures of the previous version stay unchanged
+
+#### Scenario: Move from the files
+- **WHEN** 2.1_2025 is stored in the database
+- **THEN** its text and PDF are identical to the previous files
+- **AND** contracts signed before can be downloaded as before
+
+### Requirement: Families find the blank PDF
+The Leihvertrag dialog of the portal SHALL show a button above the contract text that opens the blank PDF of the current version, in the chosen language. Signing SHALL also work if the PDF cannot be loaded.
+
+#### Scenario: On a phone
+- **WHEN** a family opens the Leihvertrag on a phone
+- **THEN** the button "Vertrag als PDF ansehen" is visible without scrolling
+
+### Requirement: Who may read contract versions
+Every signed-in user SHALL be able to read published versions. Only admins SHALL be able to read or change a draft. Without a login nothing SHALL be readable.
+
+#### Scenario: Family asks for the draft
+- **WHEN** a family sends its own request for all versions
+- **THEN** it receives only published ones
 

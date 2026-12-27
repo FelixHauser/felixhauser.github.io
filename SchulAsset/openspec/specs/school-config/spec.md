@@ -3,7 +3,6 @@
 ## Purpose
 
 The school name, Schulträger and logo come from one config file in the project folder, with safe defaults, instead of hardcoded text. They are not stored in the database and not editable in the browser.
-
 ## Requirements
 ### Requirement: School identity in a config file
 The app SHALL read the school name (short and long form), the Schulträger and the path of the school logo from one config file in the project folder, `school-config.js`. The file SHALL contain a comment explaining what the installing school has to change. Nothing of this SHALL be stored in the database.
@@ -39,7 +38,7 @@ If the config file is missing, broken or incomplete, every page SHALL still work
 - **THEN** it is displayed as literal text
 
 ### Requirement: Read-only display in the panel
-The panel section "Schule" SHALL show the configured name, Schulträger and logo preview and a short description of how to change them. It SHALL NOT offer editing or uploading.
+The panel section "Schule" SHALL show the configured name, Schulträger and logo preview and a short description of how to change them. It SHALL NOT offer editing or uploading them. The Leihvertrag is not part of the config file; the section SHALL only show its version and lead to its own page.
 
 #### Scenario: Opening the section
 - **WHEN** an admin opens the Verwaltung panel
@@ -51,3 +50,4 @@ The Systemprüfung SHALL report whether the configured logo file can be loaded, 
 #### Scenario: Wrong path
 - **WHEN** the config points to `missing.png`
 - **THEN** the check shows a problem naming `missing.png`
+
