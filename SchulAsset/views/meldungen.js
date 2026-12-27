@@ -30,13 +30,13 @@ async function renderMeldungen() {
     // All lists are paged (a single query would stop at 1000 rows); 'id' makes the order unique.
     fetchAllRows(() => supabase
       .from('schadenmeldung')
-      .select(`*, ipad:ipad_id (serial_number, pupils:assigned_pupil_id (first_name, last_name, address))`)
+      .select('*, ipad:ipad_id (serial_number)')
       .is('resolved_at', null)
       .order('filed_at', { ascending: false })
       .order('id')),
     fetchAllRows(() => supabase
       .from('verlustmeldung')
-      .select(`*, ipad:ipad_id (serial_number, pupils:assigned_pupil_id (first_name, last_name, address))`)
+      .select('*, ipad:ipad_id (serial_number)')
       .is('resolved_at', null)
       .order('filed_at', { ascending: false })
       .order('id')),
@@ -252,46 +252,11 @@ async function downloadMeldung(type, index) {
   const r = type === 'schaden' ? _schadenRows[index] : _verlustRows[index];
   if (!r) return;
 
-  const { data: terms } = await supabase
-    .from('terms_acceptance')
-    .select('erz_first_name, erz_last_name, erz_address')
-    .eq('ipad_id', r.ipad_id)
-    .order('accepted_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
   try {
     if (type === 'schaden') {
-      await generateSchadenmeldung({
-        serial_number:     r.ipad?.serial_number,
-        last_name:         r.ipad?.pupils?.last_name,
-        first_name:        r.ipad?.pupils?.first_name,
-        damage_type:       r.damage_type,
-        description:       r.description,
-        datum_eingetreten: r.datum_eingetreten,
-        datum_entdeckt:    r.datum_entdeckt,
-        perpetrator:       r.perpetrator,
-        erz_first_name:    terms?.erz_first_name,
-        erz_last_name:     terms?.erz_last_name,
-        erz_address:       terms?.erz_address,
-        filed_at:          r.filed_at,
-      });
+      await generateSchadenmeldung(reportPdfData(r, r.ipad?.serial_number));
     } else {
-      await generateVerlustmeldung({
-        serial_number:        r.ipad?.serial_number,
-        last_name:            r.ipad?.pupils?.last_name,
-        first_name:           r.ipad?.pupils?.first_name,
-        date_of_loss:         r.date_of_loss,
-        circumstances:        r.circumstances,
-        ort_verlust:          r.ort_verlust,
-        datum_bemerkt:        r.datum_bemerkt,
-        police_report_number: r.police_report_number,
-        notitzen:             r.notitzen,
-        erz_first_name:       terms?.erz_first_name,
-        erz_last_name:        terms?.erz_last_name,
-        erz_address:          terms?.erz_address,
-        filed_at:             r.filed_at,
-      });
+      await generateVerlustmeldung(reportPdfData(r, r.ipad?.serial_number));
     }
   } catch (e) {
     console.error('Download error:', e);

@@ -210,15 +210,6 @@ async function downloadHistoryDoc(type, changedAt) {
   const ipad = window._detailIpad;
   if (!ipad) return;
 
-  // Guardian data is stored in the most recent terms_acceptance row.
-  const { data: terms } = await supabase
-    .from('terms_acceptance')
-    .select('accepted_at, terms_version, erz_first_name, erz_last_name, erz_address')
-    .eq('ipad_id', ipad.id)
-    .order('accepted_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
   try {
     if (type === 'terms_accepted') {
       // The contract that matches this history entry, never another one.
@@ -246,20 +237,7 @@ async function downloadHistoryDoc(type, changedAt) {
 
       if (!row) { alert('Datensatz nicht gefunden.'); return; }
 
-      await generateSchadenmeldung({
-        serial_number:     ipad.serial_number,
-        last_name:         ipad.pupils?.last_name,
-        first_name:        ipad.pupils?.first_name,
-        damage_type:       row.damage_type,
-        description:       row.description,
-        datum_eingetreten: row.datum_eingetreten,
-        datum_entdeckt:    row.datum_entdeckt,
-        perpetrator:       row.perpetrator,
-        erz_first_name:    terms?.erz_first_name,
-        erz_last_name:     terms?.erz_last_name,
-        erz_address:       terms?.erz_address,
-        filed_at:          row.filed_at,
-      });
+      await generateSchadenmeldung(reportPdfData(row, ipad.serial_number));
 
     } else if (type === 'verlustmeldung') {
       const { data: row } = await supabase
@@ -271,21 +249,7 @@ async function downloadHistoryDoc(type, changedAt) {
 
       if (!row) { alert('Datensatz nicht gefunden.'); return; }
 
-      await generateVerlustmeldung({
-        serial_number:        ipad.serial_number,
-        last_name:            ipad.pupils?.last_name,
-        first_name:           ipad.pupils?.first_name,
-        date_of_loss:         row.date_of_loss,
-        circumstances:        row.circumstances,
-        ort_verlust:          row.ort_verlust,
-        datum_bemerkt:        row.datum_bemerkt,
-        police_report_number: row.police_report_number,
-        notitzen:             row.notitzen,
-        erz_first_name:       terms?.erz_first_name,
-        erz_last_name:        terms?.erz_last_name,
-        erz_address:          terms?.erz_address,
-        filed_at:             row.filed_at,
-      });
+      await generateVerlustmeldung(reportPdfData(row, ipad.serial_number));
     }
   } catch (e) {
     console.error('Download error:', e);
@@ -1023,6 +987,49 @@ async function submitStatusChange() {
   reportFailedSteps(steps);
 }
 
+// ─── Reports: whom they concern ──────────────────────────────
+// Stored with every damage and loss report, so that its PDF names the same people also after
+// the iPad was passed on. The guardian comes from the valid Leihvertrag (pupils only).
+// Throws if that cannot be loaded: a report must not be saved with an unnoticed gap.
+
+async function _reportPeople(ipad) {
+  const person = ipad.pupils || ipad.staff;
+  let guardian = null;
+
+  if (ipad.pupils) {
+    const { data, error } = await supabase
+      .from('terms_acceptance')
+      .select('erz_first_name, erz_last_name, erz_address')
+      .eq('ipad_id', ipad.id)
+      .is('invalidated_at', null)
+      .order('accepted_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    guardian = data;
+  }
+
+  return {
+    person_first_name: person?.first_name       || null,
+    person_last_name:  person?.last_name        || null,
+    erz_first_name:    guardian?.erz_first_name || null,
+    erz_last_name:     guardian?.erz_last_name  || null,
+    erz_address:       guardian?.erz_address    || null,
+  };
+}
+
+// For the two dialogs: returns the people, or null after showing a message in the open dialog.
+async function _reportPeopleOrMessage(ipad) {
+  try {
+    return await _reportPeople(ipad);
+  } catch (e) {
+    console.error('Guardian data could not be loaded:', e);
+    _setBusy(false, 'Meldung speichern');
+    _modalError('Die Daten der Erziehungsberechtigten konnten nicht geladen werden. Es wurde nichts gespeichert. Bitte erneut versuchen.');
+    return null;
+  }
+}
+
 // ─── 7. Admin Schadenmeldung ─────────────────────────────────
 
 function openAdminSchadenModal() {
@@ -1067,7 +1074,11 @@ async function submitAdminSchaden() {
   const adminName = _adminName();
   const filedBy   = assignedName(ipad) !== '—' ? assignedName(ipad) : adminName;
 
+  const people = await _reportPeopleOrMessage(ipad);
+  if (!people) return;
+
   const { error } = await supabase.from('schadenmeldung').insert({
+    ...people,
     ipad_id:           ipad.id,
     damage_type:       typeEl.value,
     description:       desc,
@@ -1166,7 +1177,11 @@ async function submitAdminVerlust() {
   const now       = new Date().toISOString();
   const adminName = _adminName();
 
+  const people = await _reportPeopleOrMessage(ipad);
+  if (!people) return;
+
   const { error } = await supabase.from('verlustmeldung').insert({
+    ...people,
     ipad_id:              ipad.id,
     date_of_loss:         date,
     circumstances:        circ,

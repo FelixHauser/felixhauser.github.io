@@ -175,3 +175,37 @@ WHERE table_schema = 'public' AND table_name = 'terms_acceptance' AND column_nam
 ```sql
 ALTER TABLE public.terms_acceptance DROP COLUMN pupil_first_name, DROP COLUMN pupil_last_name, DROP COLUMN pupil_address;
 ```
+
+## 2026-12-27 — person and guardian stored with each damage and loss report
+
+**Why:** OpenSpec change `store-report-person`. Without these columns the PDF of an old report was filled with the pupil who has the iPad now and the guardian of the latest Leihvertrag. Existing rows keep empty columns. No new policy: a portal login may already insert its own reports. Run it BEFORE the new pages are published, otherwise filing a report fails.
+
+```sql
+ALTER TABLE public.schadenmeldung
+  ADD COLUMN person_first_name text,
+  ADD COLUMN person_last_name  text,
+  ADD COLUMN erz_first_name    text,
+  ADD COLUMN erz_last_name     text,
+  ADD COLUMN erz_address       text;
+
+ALTER TABLE public.verlustmeldung
+  ADD COLUMN person_first_name text,
+  ADD COLUMN person_last_name  text,
+  ADD COLUMN erz_first_name    text,
+  ADD COLUMN erz_last_name     text,
+  ADD COLUMN erz_address       text;
+```
+
+**Check afterwards** (must list ten rows):
+```sql
+SELECT table_name, column_name FROM information_schema.columns
+WHERE table_schema = 'public' AND table_name IN ('schadenmeldung', 'verlustmeldung')
+  AND (column_name LIKE 'person_%' OR column_name LIKE 'erz_%')
+ORDER BY table_name, column_name;
+```
+
+**Rollback** (deletes the stored names; first put the previous pages online again):
+```sql
+ALTER TABLE public.schadenmeldung DROP COLUMN person_first_name, DROP COLUMN person_last_name, DROP COLUMN erz_first_name, DROP COLUMN erz_last_name, DROP COLUMN erz_address;
+ALTER TABLE public.verlustmeldung DROP COLUMN person_first_name, DROP COLUMN person_last_name, DROP COLUMN erz_first_name, DROP COLUMN erz_last_name, DROP COLUMN erz_address;
+```

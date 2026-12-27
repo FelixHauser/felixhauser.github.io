@@ -443,6 +443,20 @@ async function _download(makeDocument) {
   }
 }
 
+// ── Reports: whom they concern ────────────────────────────────────
+// Stored with every damage and loss report, so that its PDF names the same people
+// also after the iPad was passed on.
+
+function _reportPeople() {
+  return {
+    person_first_name: _ipad.pupils?.first_name  || null,
+    person_last_name:  _ipad.pupils?.last_name   || null,
+    erz_first_name:    _termsRow?.erz_first_name || null,
+    erz_last_name:     _termsRow?.erz_last_name  || null,
+    erz_address:       _termsRow?.erz_address    || null,
+  };
+}
+
 // ── Schadenmeldung ────────────────────────────────────────────────
 
 async function submitSchaden(event) {
@@ -469,7 +483,7 @@ async function submitSchaden(event) {
 
   const now = new Date().toISOString();
 
-  const { error } = await supabase.from('schadenmeldung').insert({
+  const report = {
     ipad_id:          _ipad.id,
     damage_type:      typeEl.value,
     description:      desc,
@@ -479,7 +493,10 @@ async function submitSchaden(event) {
     datum_entdeckt:    datumEnt || null,
     perpetrator:       perp    || null,
     pdf_url:          null,
-  });
+    ..._reportPeople(),
+  };
+
+  const { error } = await supabase.from('schadenmeldung').insert(report);
 
   if (error) {
     btn.disabled    = false;
@@ -499,20 +516,7 @@ async function submitSchaden(event) {
     notes:       `Schaden gemeldet: ${typeEl.value} — ${desc}`,
   });
 
-  _lastSchadenData = {
-    serial_number:     _ipad.serial_number,
-    last_name:         _ipad.pupils?.last_name,
-    first_name:        _ipad.pupils?.first_name,
-    damage_type:       typeEl.value,
-    description:       desc,
-    datum_eingetreten: datumEin || null,
-    datum_entdeckt:    datumEnt || null,
-    perpetrator:       perp    || null,
-    erz_first_name:    _termsRow?.erz_first_name,
-    erz_last_name:     _termsRow?.erz_last_name,
-    erz_address:       _termsRow?.erz_address,
-    filed_at:          now,
-  };
+  _lastSchadenData = reportPdfData(report, _ipad.serial_number);
 
   document.getElementById('schaden-form').hidden = true;
   const successEl = document.getElementById('schaden-success');
@@ -550,7 +554,7 @@ async function submitVerlust(event) {
 
   const now = new Date().toISOString();
 
-  const { error } = await supabase.from('verlustmeldung').insert({
+  const report = {
     ipad_id:              _ipad.id,
     date_of_loss:         date,
     circumstances:        circ,
@@ -561,7 +565,10 @@ async function submitVerlust(event) {
     filed_by:             _pupilName,
     filed_at:             now,
     pdf_url:              null,
-  });
+    ..._reportPeople(),
+  };
+
+  const { error } = await supabase.from('verlustmeldung').insert(report);
 
   if (error) {
     btn.disabled    = false;
@@ -581,21 +588,7 @@ async function submitVerlust(event) {
     notes:       `Verlust gemeldet: ${date}${police ? ` · AZ: ${police}` : ''}`,
   })];
 
-  _lastVerlustData = {
-    serial_number:        _ipad.serial_number,
-    last_name:            _ipad.pupils?.last_name,
-    first_name:           _ipad.pupils?.first_name,
-    date_of_loss:         date,
-    circumstances:        circ,
-    police_report_number: police   || null,
-    ort_verlust:          ort      || null,
-    datum_bemerkt:        datumBem || null,
-    notitzen:             notitzen || null,
-    erz_first_name:       _termsRow?.erz_first_name,
-    erz_last_name:        _termsRow?.erz_last_name,
-    erz_address:          _termsRow?.erz_address,
-    filed_at:             now,
-  };
+  _lastVerlustData = reportPdfData(report, _ipad.serial_number);
 
   // Update iPad status to 'lost'. The history row for the status change and the new
   // status on screen only follow if the status was really changed.

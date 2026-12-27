@@ -179,6 +179,25 @@ function _removeFieldFromPage(form, name, page) {
 }
 
 
+// ── Reports: from the stored row to the PDF ──────────────────────
+// Turns a row of `schadenmeldung` or `verlustmeldung` into the data for its PDF. The names come
+// only from the row (stored when the report was filed), never from whoever has the iPad now.
+// Rows without a stored person say so instead of naming somebody.
+
+function reportPdfData(row, serialNumber) {
+  const hasPerson = !!(row.person_first_name || row.person_last_name);
+  return {
+    ...row,
+    serial_number:  serialNumber,
+    first_name:     row.person_first_name,
+    last_name:      hasPerson ? row.person_last_name : '(nicht gespeichert)',
+    erz_first_name: hasPerson ? row.erz_first_name : null,
+    erz_last_name:  hasPerson ? row.erz_last_name  : null,
+    erz_address:    hasPerson ? row.erz_address    : null,
+  };
+}
+
+
 // ── Schadenmeldung ────────────────────────────────────────────────
 // Template: document_templates/Schadensmeldung_fillable.pdf (pdf-lib)
 // Form field names:
@@ -240,7 +259,7 @@ async function generateVerlustmeldung(data) {
 
   y += 2;
   y = _section(doc, 'Nutzer / Nutzerin', y);
-  y = _field(doc, 'Name, Vorname', `${data.last_name || '—'}, ${data.first_name || '—'}`, 20, y);
+  y = _field(doc, 'Name, Vorname', [data.last_name, data.first_name].filter(Boolean).join(', '), 20, y);
 
   y += 2;
   y = _section(doc, 'Verlust', y);
