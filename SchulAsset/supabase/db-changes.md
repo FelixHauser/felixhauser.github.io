@@ -235,3 +235,18 @@ WHERE table_schema = 'public' AND table_name = 'rueckgabeprotokoll'
 ```sql
 ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_items, DROP COLUMN missing_resolved_at, DROP COLUMN missing_resolved_by;
 ```
+
+## 2026-12-27 — portal logins may only do what the portal offers
+
+**Why:** OpenSpec change `restrict-portal-access`. The page hid data and actions that the database allowed: with its own login and hand-written requests, a family could read the previous family's Leihvertrag and protocols, change signed documents, change the assignment of its iPad while reporting a loss, and write history entries under any name.
+
+**SQL:** `supabase/portal-access.sql` (whole file; safe to run again). New rules for all `student_…` policies based on `portal_ipad_id()` (complete login address, iPad assigned to a pupil), only documents of the current assignment, and `guard_portal_…` triggers that protect the content. `TRUNCATE`, `REFERENCES` and `TRIGGER` withdrawn from `anon` and `authenticated`. No column and no stored data changed.
+
+**Check afterwards:** PART 2 of the file, four lines "OK" (seen by Marçal). **Rollback:** PART 3 of the file.
+
+**Good to know**
+- The database sets name and time in signatures, reports and history entries of a family. A history entry gets exactly the time of its document, because the admin pages find the document by it.
+- A new column in `ipads`, `uebergabeprotokoll` or `rueckgabeprotokoll` is protected automatically. A new field that a family should fill in needs a change in the triggers.
+- Edge Functions, the SQL Editor and admins are not limited by the triggers.
+
+**Tested (2026-12-27):** 101 checks in a local copy, the real pages against it (11), and 37 checks on the real database with the test iPad `ZZTESTMY50RMJV` and two test families, including forbidden requests with a family's login.
