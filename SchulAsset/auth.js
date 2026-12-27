@@ -25,7 +25,7 @@ async function handleLogin(event) {
     await supabase.auth.signInWithPassword({ email, password });
 
   if (authError) {
-    showError(t('login.errorInvalidCredentials'));
+    showError(signInErrorText(authError));
     setLoading(false);
     return;
   }
@@ -125,7 +125,7 @@ async function _autoLogin(sn, pw) {
 
   if (error || !authData?.user) {
     document.getElementById('login-form').hidden = false;
-    showError(t('login.errorInvalidCredentials'));
+    showError(signInErrorText(error));
     return;
   }
 
@@ -239,6 +239,14 @@ async function handleNewPassword() {
 // --- Helper functions ---
 
 // pageForRole() and pageAfterLogin() live in account-pages.js.
+
+// Why did the sign-in fail? Checked by status and name, because Supabase may change its texts.
+// A locked account gets the general text, too: strangers must not learn which accounts exist.
+function signInErrorText(error) {
+  if (error?.status === 429) return t('login.errorTooManySignIns');                     // limit per internet connection
+  if (error?.name === 'AuthRetryableFetchError') return t('login.errorNoConnection');   // offline or no answer
+  return t('login.errorInvalidCredentials');
+}
 
 function showError(message) {
   const el = document.getElementById('error-msg');
