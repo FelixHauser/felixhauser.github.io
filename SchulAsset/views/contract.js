@@ -2,7 +2,7 @@
 // (OpenSpec change `manage-leihvertrag-in-app`.)
 //
 // The versions are rows of the table contract_versions. One row without published_at is the draft.
-// Published versions are final: the database refuses every change (supabase/contract-versions.sql).
+// Published versions are final: the database refuses every change (supabase/schema.sql).
 //
 // What is typed here is kept in _ct.form until it is saved, also when the admin opens another
 // page of the admin area in between.

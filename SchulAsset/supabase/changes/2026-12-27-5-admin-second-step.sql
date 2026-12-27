@@ -1,3 +1,5 @@
+-- ALREADY IN schema.sql. DO NOT RUN AGAIN: it could bring back older rules. Kept to explain the change.
+--
 -- admin-second-step.sql — an admin's password alone opens nothing (OpenSpec change `admin-second-step`).
 --
 -- HOW TO RUN: only after the pages are online and an admin has set up the second sign-in step.

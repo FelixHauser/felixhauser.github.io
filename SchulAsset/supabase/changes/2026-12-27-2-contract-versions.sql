@@ -1,3 +1,5 @@
+-- ALREADY IN schema.sql. DO NOT RUN AGAIN: it could bring back older rules. Kept to explain the change.
+--
 -- contract-versions.sql — the Leihvertrag versions live in the database (OpenSpec change
 -- `manage-leihvertrag-in-app`), STEP 1 of 2.
 --

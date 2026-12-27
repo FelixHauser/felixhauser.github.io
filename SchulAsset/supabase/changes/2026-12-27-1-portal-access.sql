@@ -1,3 +1,5 @@
+-- ALREADY IN schema.sql. DO NOT RUN AGAIN: it could bring back older rules. Kept to explain the change.
+--
 -- portal-access.sql — what a family's login may read and write (OpenSpec change `restrict-portal-access`).
 --
 -- HOW TO RUN: Supabase Studio → SQL Editor → paste the WHOLE file → Run.

@@ -1,3 +1,5 @@
+-- ALREADY IN schema.sql. DO NOT RUN AGAIN: it could bring back older rules. Kept to explain the change.
+--
 -- staff-accounts.sql — database part of the OpenSpec change `add-teacher-admin-accounts`.
 --
 -- HOW TO RUN: Supabase Studio → SQL Editor → paste PART 1 → Run.

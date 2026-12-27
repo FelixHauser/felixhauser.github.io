@@ -1,7 +1,7 @@
 # person-active-status Specification
 
 ## Purpose
-TBD - created by archiving change add-active-status. Update Purpose after archive.
+People who leave the school stay in the database as inactive, so their history is kept and the lists stay short.
 ## Requirements
 ### Requirement: Active flag on pupils and staff
 Every pupil and every staff member SHALL have a boolean `is_active`, stored in the database, `true` by default, and a date `inactive_since` that is set exactly when the person is inactive (the database SHALL refuse an inactive person without date and an active person with one). New people (single form, CSV import) SHALL be created active; existing people SHALL be active after the change.

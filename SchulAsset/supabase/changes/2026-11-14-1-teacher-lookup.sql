@@ -1,3 +1,5 @@
+-- ALREADY IN schema.sql. DO NOT RUN AGAIN: it could bring back older rules. Kept to explain the change.
+--
 -- teacher-lookup.sql — database part of the OpenSpec change `add-teacher-lookup`.
 --
 -- HOW TO RUN: Supabase Studio → SQL Editor → paste PART 1 → Run.

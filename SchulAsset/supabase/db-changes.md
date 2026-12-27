@@ -2,9 +2,9 @@
 
 Every SQL statement or setting we change by hand in Supabase (SQL Editor, Auth settings, etc.) is logged here, newest at the bottom.
 
-**Why:** these changes exist only in the live database, not in the repo. When the schema is exported to `supabase/schema.sql` (see `TODO.md`, Priority 1), this file is the checklist of what the export must contain. Nothing here should get lost.
+**What for:** the history, with the reasons. How the database looks today is in `supabase/schema.sql`; the SQL of the larger changes is in `supabase/changes/` (do not run it again).
 
-**Rule:** after running anything by hand in Supabase, add an entry below (date, what, why, the SQL).
+**Rule:** a change is finished when `schema.sql` contains it and `check-schema.sql` says OK on the live database (steps in `CLAUDE.md`). Then add an entry below (date, what, why, the SQL).
 
 ---
 
@@ -59,7 +59,7 @@ ALTER TABLE public.pupils ALTER COLUMN address DROP NOT NULL;
 
 **Why:** OpenSpec change `add-teacher-lookup`. Teachers and repair people look up ONE iPad by exact serial number (owner's name first, details after a click). The role `teacher` gets **no policy on any table**; it can only call two functions. `user_roles.role` is plain `text` without a CHECK constraint, so the new value `teacher` needed no change (`ipads.id` is `uuid`; policy "Users can read their own role" `SELECT (user_id = auth.uid())` lets every role read its own row).
 
-**SQL:** `supabase/teacher-lookup.sql` (PART 1) — `lookup_ipad(p_serial text)` and `lookup_ipad_details(p_ipad_id uuid)`; both `SECURITY DEFINER`, `SET search_path = public`, refuse everybody except roles `teacher` / `admin`; `REVOKE ALL … FROM PUBLIC, anon`, `GRANT EXECUTE … TO authenticated`. The details never contain signature images, IP addresses or portal password data.
+**SQL:** `supabase/changes/2026-11-14-1-teacher-lookup.sql` (PART 1) — `lookup_ipad(p_serial text)` and `lookup_ipad_details(p_ipad_id uuid)`; both `SECURITY DEFINER`, `SET search_path = public`, refuse everybody except roles `teacher` / `admin`; `REVOKE ALL … FROM PUBLIC, anon`, `GRANT EXECUTE … TO authenticated`. The details never contain signature images, IP addresses or portal password data.
 
 **Tested (PART 3 of the SQL file, run in a rolled-back transaction):** teacher → step 1 works (also lower case), partial serial → null, `ipads` / `pupils` not readable directly (0 rows), step 2 returns the details; student → `not allowed`; anon → `permission denied for function`.
 
@@ -79,7 +79,7 @@ ON CONFLICT (user_id) DO UPDATE SET role = 'teacher';
 
 **Why:** OpenSpec change `add-teacher-admin-accounts`. Admins create `teacher` and `admin` logins from the admin area ("+ Neue Lehrkraft" with e-mail, "Zugang einrichten", "+ Neuer Admin", optional `email` column of the Lehrkräfte CSV). A login can only be created with the service role, so it goes through an Edge Function.
 
-**SQL:** `supabase/staff-accounts.sql` (PART 1) — `staff.user_id uuid UNIQUE REFERENCES auth.users(id) ON DELETE SET NULL` (the login of this Lehrkraft; cleared automatically when the login is deleted), `staff.login_email text` (only for display), and `GRANT SELECT, UPDATE ON public.staff TO service_role`. Rollback: `ALTER TABLE public.staff DROP COLUMN user_id, DROP COLUMN login_email;`
+**SQL:** `supabase/changes/2026-11-14-2-staff-accounts.sql` (PART 1) — `staff.user_id uuid UNIQUE REFERENCES auth.users(id) ON DELETE SET NULL` (the login of this Lehrkraft; cleared automatically when the login is deleted), `staff.login_email text` (only for display), and `GRANT SELECT, UPDATE ON public.staff TO service_role`. Rollback: `ALTER TABLE public.staff DROP COLUMN user_id, DROP COLUMN login_email;`
 
 **Edge Function `create-staff-account`** (`supabase/functions/create-staff-account/index.ts`): the name must be exactly this (the app calls it by name). Deployed by hand: Studio → Edge Functions → create `create-staff-account` → paste the file → Deploy. Redeploy after every change of the file. Rules: admin callers only (403 otherwise); roles `teacher` / `admin`; 1–50 entries per call with one result each; an already registered e-mail is refused and the account is never changed; `@schulasset.local` is refused; a failing step after the user was created deletes the user again; passwords (12 characters, no look-alikes) come from `crypto.getRandomValues`, are returned once, never stored.
 
@@ -122,9 +122,9 @@ ALTER TABLE public.staff  DROP COLUMN is_active, DROP COLUMN inactive_since;
 
 **Why:** OpenSpec change `manage-logins`. A locked (banned) login can no longer sign in, but a session that is already open keeps working until its token expires (default 1 hour; confirmed by a test). For teachers, the only access is the two lookup functions, so they now also refuse a caller whose `auth.users.banned_until` lies in the future.
 
-**SQL:** `supabase/teacher-lookup.sql` PART 1 — the role check in `lookup_ipad` and `lookup_ipad_details` now joins `auth.users` and requires `banned_until IS NULL OR banned_until <= now()`. Re-run PART 1 (it is `CREATE OR REPLACE`; the REVOKE/GRANT lines are repeated harmlessly). Test D at the end of the file checks a locked teacher.
+**SQL:** `supabase/changes/2026-11-14-1-teacher-lookup.sql` PART 1 — the role check in `lookup_ipad` and `lookup_ipad_details` now joins `auth.users` and requires `banned_until IS NULL OR banned_until <= now()`. Re-run PART 1 (it is `CREATE OR REPLACE`; the REVOKE/GRANT lines are repeated harmlessly). Test D at the end of the file checks a locked teacher.
 
-**Rollback:** re-run the previous version of PART 1 from git history (`git show cfc82c0:SchulAsset/supabase/teacher-lookup.sql`).
+**Rollback:** re-run the previous version of PART 1 from git history (`git show cfc82c0:SchulAsset/supabase/changes/2026-11-14-1-teacher-lookup.sql`).
 
 **Also:** the Edge Functions `create-ipad-account`, `create-staff-account` and `manage-staff-account` now answer 403 to a locked admin (code only; redeploy them).
 
@@ -240,7 +240,7 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 
 **Why:** OpenSpec change `restrict-portal-access`. The page hid data and actions that the database allowed: with its own login and hand-written requests, a family could read the previous family's Leihvertrag and protocols, change signed documents, change the assignment of its iPad while reporting a loss, and write history entries under any name.
 
-**SQL:** `supabase/portal-access.sql` (whole file; safe to run again). New rules for all `student_…` policies based on `portal_ipad_id()` (complete login address, iPad assigned to a pupil), only documents of the current assignment, and `guard_portal_…` triggers that protect the content. `TRUNCATE`, `REFERENCES` and `TRIGGER` withdrawn from `anon` and `authenticated`. No column and no stored data changed.
+**SQL:** `supabase/changes/2026-12-27-1-portal-access.sql` (whole file; safe to run again). New rules for all `student_…` policies based on `portal_ipad_id()` (complete login address, iPad assigned to a pupil), only documents of the current assignment, and `guard_portal_…` triggers that protect the content. `TRUNCATE`, `REFERENCES` and `TRIGGER` withdrawn from `anon` and `authenticated`. No column and no stored data changed.
 
 **Check afterwards:** PART 2 of the file, four lines "OK" (seen by Marçal). **Rollback:** PART 3 of the file.
 
@@ -256,9 +256,9 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 **Why:** OpenSpec change `manage-leihvertrag-in-app`. A new version of the Leihvertrag needed a new folder, an entry in a list and a push. Now it is prepared and published on the admin page "Leihvertrag".
 
 **SQL (in this order):**
-1. `supabase/contract-versions.sql` — table `contract_versions` (text, PDF as base64, positions of signature and parent's name), access rules (everybody with a login reads published versions, only admins see the draft and write), trigger `guard_contract_version`: published versions cannot be changed or deleted, by nobody. Check: four lines "OK" (seen by Marçal).
+1. `supabase/changes/2026-12-27-2-contract-versions.sql` — table `contract_versions` (text, PDF as base64, positions of signature and parent's name), access rules (everybody with a login reads published versions, only admins see the draft and write), trigger `guard_contract_version`: published versions cannot be changed or deleted, by nobody. Check: four lines "OK" (seen by Marçal).
 2. Version 2.1_2025 published from the local page; text and PDF have the same SHA-256 fingerprints as the files in `leihvertrag/2.1_2025/` (folder removed afterwards; still in the git history, commit `2e22893`).
-3. `supabase/contract-versions-signing.sql` — `guard_portal_terms()` accepts only the current version or one replaced less than 24 hours ago. `portal-access.sql` contains the same function. Check: two lines "OK" (seen by Marçal).
+3. `supabase/changes/2026-12-27-3-contract-versions-signing.sql` — `guard_portal_terms()` accepts only the current version or one replaced less than 24 hours ago. `portal-access.sql` contains the same function. Check: two lines "OK" (seen by Marçal).
 
 **Tested (2026-12-27):** on the live site with the test iPad `ZZTESTMY50RMJV` (sign, download as family and admin, earlier family from the history, Lehrkräfte page, unknown version refused); PDF opened on an iPhone by Marçal.
 
@@ -271,16 +271,16 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 **Why:** OpenSpec change `separate-schools`. Other schools of the Stadt Marl may use the same database later. With one school nothing changes for anybody.
 
 **SQL (in this order):**
-1. `supabase/schools.sql` (whole file) — table `schools` (188876 Martin-Luther-King-Schule Marl), column `school_number` in all 11 tables, rule `own_school` (in addition to the existing rules), triggers `school_fill` (enters the school by itself) and `school_same` (no assignment across schools); Kürzel and contract versions unique per school. Check: six lines "OK" (seen by Marçal).
-2. `supabase/teacher-lookup.sql` (PART 1) — both lookup functions limited to the own school. Check: two lines "OK" (seen by Marçal).
+1. `supabase/changes/2026-12-27-4-schools.sql` (whole file) — table `schools` (188876 Martin-Luther-King-Schule Marl), column `school_number` in all 11 tables, rule `own_school` (in addition to the existing rules), triggers `school_fill` (enters the school by itself) and `school_same` (no assignment across schools); Kürzel and contract versions unique per school. Check: six lines "OK" (seen by Marçal).
+2. `supabase/changes/2026-11-14-1-teacher-lookup.sql` (PART 1) — both lookup functions limited to the own school. Check: two lines "OK" (seen by Marçal).
 
 **Edge Functions (deployed by Marçal):** `create-ipad-account`, `create-staff-account`, `manage-staff-account` check the caller's school.
 
 **Tested (2026-12-27):** locally with the real structure (`supabase/read-structure.sql` shows it), and 134 checks on the live site with one school and with a made-up second one (999999), which was removed again.
 
-**Adding a school:** PART 4 of `schools.sql`. Before the first further school joins, the data protection officer has to agree.
+**Adding a school:** task 1 in `supabase/operator-tasks.sql`. Before the first further school joins, the data protection officer has to agree.
 
-**New tables or functions:** a new table needs the column, the triggers and the rule `own_school`; a new `SECURITY DEFINER` function or Edge Function has to check the school itself. The check (PART 2 of `schools.sql`) reports what is missing.
+**New tables or functions:** a new table needs the column, the triggers and the rule `own_school`; a new `SECURITY DEFINER` function or Edge Function has to check the school itself. `check-schema.sql` reports a table without the rule.
 
 **Rollback:** PART 3 of `schools.sql`, only while there is one school.
 
@@ -288,7 +288,7 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 
 **Why:** OpenSpec change `admin-second-step`. A stolen or guessed admin password alone opens nothing any more: admins also enter a 6-digit code from an authenticator app (free plan, any app with TOTP).
 
-**SQL:** `supabase/admin-second-step.sql` — `my_school()` answers an admin only if the login's token has the level `aal2` (password and code). All tables, both lookup functions and the Edge Functions ask it. `schools.sql` contains the same function. Check: three lines "OK" (seen by Marçal).
+**SQL:** `supabase/changes/2026-12-27-5-admin-second-step.sql` — `my_school()` answers an admin only if the login's token has the level `aal2` (password and code). All tables, both lookup functions and the Edge Functions ask it. `schools.sql` contains the same function. Check: three lines "OK" (seen by Marçal).
 
 **Edge Functions (deployed by Marçal):** all three ask `my_school()` with the caller's token (403 without the code); `manage-staff-account` shows who has set up the app and has the action `reset_second_step`.
 
@@ -306,10 +306,18 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 
 **Why:** OpenSpec change `school-identity-in-database`. The values were in files of the website, so a second school would have needed its own copy.
 
-**SQL:** `supabase/school-identity.sql` — new columns in `schools`, admins may change their own row (never the number), function `school_legal_text()` (the only thing readable without signing in), `terms_acceptance.school_name` keeps the name at signing. Check: four lines "OK" (seen by Marçal).
-
-**Order:** if `schools.sql` is run again, run this file again afterwards.
+**SQL:** `supabase/changes/2026-12-27-6-school-identity.sql` — new columns in `schools`, admins may change their own row (never the number), function `school_legal_text()` (the only thing readable without signing in), `terms_acceptance.school_name` keeps the name at signing. Check: four lines "OK" (seen by Marçal).
 
 **Tested (2026-12-27):** locally, and 27 checks on the live site with a made-up second school (999999), removed again. The name saved with a signature was tested locally only.
 
 **Rollback:** PART 3 of the file, after putting the previous pages back. Logo and legal texts are lost, download them before.
+
+## 2026-12-27 — structure exported (no change of the database)
+
+**What:** OpenSpec change `export-database-schema`. The structure was read from the live database with `supabase/read-structure.sql` and written into `supabase/schema.sql`: 395 items, no difference.
+
+**Tested (2026-12-27):** `check-schema.sql` says OK on the live database and in a temporary, empty Supabase project that was built only with `schema.sql`; there also task 1 of `operator-tasks.sql` (first school and admin). The app itself was tested on a local database built from the file, not in that project.
+
+**Not taken over:** the function `rls_auto_enable()` and its event trigger `ensure_rls`. Supabase makes them itself in some projects; `schema.sql` switches on row level security for every table anyway.
+
+**Seen, left as it is:** `anon` and `authenticated` have the right `MAINTAIN` on most tables (given by Supabase, cannot be used through the API); `ipads.portal_password_hash` is not used; `ipads.serial_number` has two unique indexes; `handle_ipad_auth_user()` and `handle_uebergabe_accepted()` have no fixed `search_path`.

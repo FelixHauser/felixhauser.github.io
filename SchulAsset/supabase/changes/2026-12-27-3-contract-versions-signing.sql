@@ -1,3 +1,5 @@
+-- ALREADY IN schema.sql. DO NOT RUN AGAIN: it could bring back older rules. Kept to explain the change.
+--
 -- contract-versions-signing.sql — families can only sign a valid version of the Leihvertrag
 -- (OpenSpec change `manage-leihvertrag-in-app`), STEP 2 of 2.
 --

@@ -1,3 +1,5 @@
+-- ALREADY IN schema.sql. DO NOT RUN AGAIN: it could bring back older rules. Kept to explain the change.
+--
 -- schools.sql — every row and every login belongs to one school (OpenSpec change `separate-schools`).
 --
 -- HOW TO RUN: Supabase Studio → SQL Editor → paste the WHOLE file → Run. Then the same with

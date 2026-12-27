@@ -1,3 +1,5 @@
+-- ALREADY IN schema.sql. DO NOT RUN AGAIN: it could bring back older rules. Kept to explain the change.
+--
 -- school-identity.sql — each school sets its name, address, logo and legal texts itself
 -- (OpenSpec change `school-identity-in-database`).
 --

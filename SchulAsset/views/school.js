@@ -2,7 +2,7 @@
 // (OpenSpec change `school-identity-in-database`.)
 //
 // Everything is in the school's row of the table `schools`. The database only lets an admin change
-// the own row, and never the school number (supabase/school-identity.sql).
+// the own row, and never the school number (supabase/schema.sql).
 //
 // What is typed here is kept in _sc.form until it is saved, also when the admin opens another
 // page of the admin area in between.

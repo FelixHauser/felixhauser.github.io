@@ -1,7 +1,7 @@
 # admin-csv-export Specification
 
 ## Purpose
-TBD - created by archiving change export-csv-lists. Update Purpose after archive.
+An admin can download all pupils, staff and iPads as CSV files that open correctly in a spreadsheet and contain every row.
 ## Requirements
 ### Requirement: CSV downloads of pupils, staff and iPads
 An admin SHALL be able to download CSV files of all pupils, all staff and all iPads from the admin panel. Each file SHALL contain every row of its table, including inactive people and regardless of any list filter, also when there are more than 1000 rows.

@@ -6,7 +6,7 @@
 //   manage   fully signed in: set up another app; the old one is removed after the new one works
 //
 // Supabase makes the QR code and checks the codes. This page is only the way in: the database
-// itself refuses an admin's login without the code (my_school() in supabase/admin-second-step.sql).
+// itself refuses an admin's login without the code (my_school() in supabase/schema.sql).
 
 let _ssFactorId = null;   // the app whose code is asked for
 let _ssOld      = [];     // apps to remove once the new one is confirmed

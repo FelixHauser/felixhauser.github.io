@@ -1,7 +1,7 @@
 # admin-status-batch-update Specification
 
 ## Purpose
-TBD - created by archiving change add-active-status. Update Purpose after archive.
+An admin sets many pupils or Lehrkräfte active or inactive at once with a CSV file, for example the leavers at the end of a school year.
 ## Requirements
 ### Requirement: Batch status update by CSV
 An admin SHALL be able to update the active status of existing pupils and of existing staff from a CSV file, in the same import dialog family as the other CSV imports (separate entries for pupils and staff, fixed kind, template download, format hint). The update SHALL never create people.
