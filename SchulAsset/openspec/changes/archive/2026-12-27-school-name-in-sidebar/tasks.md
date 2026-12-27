@@ -9,4 +9,4 @@
 
 ## 3. Finish
 
-- [ ] 3.1 Commit and push only after Marçal's OK; look at the live site
+- [x] 3.1 Commit and push only after Marçal's OK; look at the live site
