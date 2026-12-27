@@ -85,14 +85,13 @@ CREATE TABLE public.staff (
 CREATE TABLE public.ipads (
   id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   school_number         integer NOT NULL REFERENCES public.schools(school_number),
-  serial_number         text NOT NULL UNIQUE,             -- user name of the family, so unique across all schools
+  serial_number         text NOT NULL,                    -- user name of the family, unique across all schools (index)
   ipad_type             text NOT NULL,                    -- student, staff
   storage_capacity      text NOT NULL,                    -- 64gb, 128gb, 256gb
   status                text NOT NULL,                    -- available, in_use, lost, … (list in CLAUDE.md)
   assigned_pupil_id     uuid REFERENCES public.pupils(id) ON DELETE SET NULL,
   assigned_staff_id     uuid REFERENCES public.staff(id) ON DELETE SET NULL,
   assigned_date         timestamptz,
-  portal_password_hash  text,                             -- not used
   created_at            timestamptz DEFAULT now(),
   CONSTRAINT only_one_assignment CHECK
     (NOT (assigned_pupil_id IS NOT NULL AND assigned_staff_id IS NOT NULL))
@@ -361,6 +360,7 @@ CREATE FUNCTION public.handle_ipad_auth_user()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO ''
 AS $function$
   BEGIN
     IF NEW.email LIKE '%@schulasset.local' THEN
@@ -669,6 +669,7 @@ CREATE FUNCTION public.handle_uebergabe_accepted()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO ''
 AS $function$
   BEGIN
     IF OLD.accepted_at IS NULL AND NEW.accepted_at IS NOT NULL THEN
@@ -1042,23 +1043,6 @@ GRANT SELECT, INSERT, UPDATE ON
   public.user_roles
   TO service_role;
 
--- Given by Supabase to every new table at that time. The app does not need them, and they cannot be
--- used through the API. Listed so that this file describes the live database exactly.
-GRANT TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON
-  public.pupils, public.staff, public.ipads, public.user_roles, public.contract_versions, public.terms_acceptance,
-  public.uebergabeprotokoll, public.rueckgabeprotokoll, public.schadenmeldung, public.verlustmeldung, public.ipad_history
-  TO service_role;
-GRANT MAINTAIN ON
-  public.pupils, public.staff, public.ipads, public.user_roles, public.terms_acceptance,
-  public.uebergabeprotokoll, public.rueckgabeprotokoll, public.schadenmeldung, public.verlustmeldung, public.ipad_history
-  TO authenticated;
-GRANT MAINTAIN ON
-  public.pupils, public.staff, public.ipads, public.user_roles, public.terms_acceptance,
-  public.uebergabeprotokoll, public.rueckgabeprotokoll, public.schadenmeldung, public.verlustmeldung, public.ipad_history
-  TO anon;
--- Left over from an earlier version (included in UPDATE above):
-GRANT UPDATE (status) ON public.ipads TO authenticated;
-
 -- Functions: nobody, except
 REVOKE ALL ON FUNCTION
   public.only_school(),
@@ -1092,11 +1076,6 @@ GRANT EXECUTE ON FUNCTION
   public.lookup_ipad(text),
   public.lookup_ipad_details(uuid)
   TO authenticated;
--- Trigger functions, cannot be called directly:
-GRANT EXECUTE ON FUNCTION
-  public.handle_ipad_auth_user(),
-  public.handle_uebergabe_accepted()
-  TO PUBLIC;
 GRANT EXECUTE ON FUNCTION
   public.school_legal_text(text,integer)
   TO anon, authenticated;

@@ -341,3 +341,23 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 **Tested:** e-mail arrives with the new sender, link opens the page for the new password (own admin login). The text of the e-mail is still Supabase's English standard text. Still to test: a colleague outside the Supabase team.
 
 **Rollback:** switch "Enable custom SMTP" off.
+
+## 2026-12-27 — small clean-up
+
+**Why:** OpenSpec change `small-cleanups`; leftovers found by the export of the structure (see "Seen, left as it is" above).
+
+**SQL:** `supabase/changes/2026-12-27-7-small-cleanups.sql`: column `ipads.portal_password_hash` and the second unique rule on the serial number removed (the index that ignores upper and lower case stays), fixed `search_path` for `handle_ipad_auth_user()` and `handle_uebergabe_accepted()`, rights nobody needs taken away.
+
+**Tested (2026-12-27):** on a local copy of the structure, with rollback; on the live database `check-schema.sql` says OK in every line (370 items).
+
+**Rollback:** at the end of the SQL file.
+
+## 2026-12-27 — longer portal passwords, German e-mail text (no SQL)
+
+**Why:** OpenSpec change `small-cleanups`.
+
+**Done:** Edge Function `create-ipad-account` deployed: new passwords like `Blau-Hund-4827`, made with the secure random generator; existing passwords stay valid. Studio → Authentication → Emails → Templates → Reset Password: German text and subject from `supabase/email-reset-password.html`.
+
+**Tested on the live project:** new password for a test iPad and sign-in with it; e-mail arrives in German and its button opens the page for the new password (own admin login).
+
+**Rollback:** deploy the previous function (`git show a9fdfd7:SchulAsset/supabase/functions/create-ipad-account/index.ts`); in Studio, reset the template to the standard text.

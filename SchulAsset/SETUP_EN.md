@@ -206,7 +206,7 @@ All settings are under **Authentication** on the left. Save on each page.
 | Password | password of the mailbox or an app password |
 
 3. Save.
-4. Optional: **Authentication → Emails → Templates → Reset Password** contains an English standard text. You can translate it. The placeholder `{{ .ConfirmationURL }}` must stay in the text.
+4. Open **Authentication → Emails → Templates → Reset Password**. It contains an English standard text. Replace it with the German text from `supabase/email-reset-password.html` (everything below the comment; the subject is in the comment) and save. The placeholder `{{ .ConfirmationURL }}` must stay in the text.
 
 *Why:* SchulAsset sends only one kind of e-mail: the link after "Passwort vergessen?" to teachers and admins. Without its own mail server, Supabase only sends e-mails to members of the Supabase team, and at most two per hour. This applies to every plan.
 

@@ -1,21 +1,43 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
+// Words for the passwords on the access cards: short, easy to read aloud, no umlauts or ß (hard to type
+// on some keyboards). 55 × 101 words × 9000 numbers = about 49 million combinations.
 const ADJECTIVES = [
-  'Blau', 'Rot', 'Grün', 'Grau', 'Wild', 'Stark', 'Schnell', 'Klug',
-  'Groß', 'Klein', 'Mutig', 'Froh', 'Kühl', 'Warm', 'Hell', 'Dunkel',
-  'Laut', 'Still', 'Frisch', 'Sanft',
+  'Blau', 'Rot', 'Gelb', 'Grau', 'Rosa', 'Lila', 'Bunt', 'Hell', 'Wild', 'Stark', 'Schnell',
+  'Klug', 'Klein', 'Mutig', 'Froh', 'Warm', 'Laut', 'Still', 'Frisch', 'Sanft', 'Flink', 'Rund',
+  'Glatt', 'Weich', 'Fest', 'Frei', 'Kurz', 'Lang', 'Leicht', 'Leise', 'Lustig', 'Munter',
+  'Ruhig', 'Sonnig', 'Spitz', 'Stolz', 'Tapfer', 'Treu', 'Wach', 'Zart', 'Golden', 'Silbern',
+  'Eckig', 'Eilig', 'Heiter', 'Hoch', 'Offen', 'Sicher', 'Schlau', 'Tief', 'Trocken', 'Windig',
+  'Wolkig', 'Lieb', 'Nett',
 ]
 const NOUNS = [
-  'Hund', 'Katze', 'Vogel', 'Baum', 'Berg', 'See', 'Mond', 'Stern',
-  'Wind', 'Wald', 'Wolf', 'Bär', 'Fuchs', 'Adler', 'Tiger', 'Löwe',
-  'Igel', 'Lachs', 'Regen', 'Blitz',
+  'Hund', 'Katze', 'Vogel', 'Baum', 'Berg', 'Mond', 'Stern', 'Wind', 'Wald', 'Wolf', 'Fuchs',
+  'Adler', 'Tiger', 'Igel', 'Lachs', 'Regen', 'Blitz', 'Apfel', 'Birne', 'Kirsche', 'Banane',
+  'Zitrone', 'Melone', 'Traube', 'Tomate', 'Karotte', 'Brot', 'Keks', 'Honig', 'Boot', 'Schiff',
+  'Segel', 'Anker', 'Insel', 'Strand', 'Welle', 'Fluss', 'Wiese', 'Blume', 'Rose', 'Tulpe',
+  'Blatt', 'Zweig', 'Wurzel', 'Kastanie', 'Eiche', 'Ahorn', 'Tanne', 'Garten', 'Zaun', 'Haus',
+  'Turm', 'Burg', 'Fenster', 'Lampe', 'Kerze', 'Tisch', 'Stuhl', 'Teppich', 'Kissen', 'Tasse',
+  'Gabel', 'Koffer', 'Rucksack', 'Ball', 'Drachen', 'Kreisel', 'Trommel', 'Geige', 'Harfe',
+  'Gitarre', 'Wolke', 'Sonne', 'Nebel', 'Sommer', 'Winter', 'Herbst', 'Komet', 'Planet',
+  'Rakete', 'Panda', 'Zebra', 'Giraffe', 'Elefant', 'Delfin', 'Robbe', 'Otter', 'Biber', 'Eule',
+  'Falke', 'Storch', 'Schwan', 'Ente', 'Amsel', 'Biene', 'Hummel', 'Frosch', 'Kamel', 'Pinguin',
+  'Koala', 'Pony',
 ]
 
+// A random whole number from 0 to n-1 from the secure generator. Values above the largest multiple
+// of n are skipped, so that every number is equally likely.
+function randomBelow(n: number): number {
+  const limit = 2 ** 32 - (2 ** 32 % n)
+  const value = new Uint32Array(1)
+  do { crypto.getRandomValues(value) } while (value[0] >= limit)
+  return value[0] % n
+}
+
+// For example Blau-Hund-4827.
 function generatePassword(): string {
-  const adj  = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)]
-  const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)]
-  const num  = Math.floor(Math.random() * 90) + 10
-  return `${adj}-${noun}-${num}`
+  const adj  = ADJECTIVES[randomBelow(ADJECTIVES.length)]
+  const noun = NOUNS[randomBelow(NOUNS.length)]
+  return `${adj}-${noun}-${1000 + randomBelow(9000)}`
 }
 
 const CORS_HEADERS = {

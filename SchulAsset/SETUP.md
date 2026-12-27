@@ -204,7 +204,7 @@ Alle Einstellungen liegen links unter **Authentication**. Speichern Sie auf jede
 | Password | Passwort des Postfachs oder App-Passwort |
 
 3. Speichern Sie.
-4. Freiwillig: Unter **Authentication → Emails → Templates → Reset Password** steht ein englischer Standardtext. Sie können ihn übersetzen. Der Platzhalter `{{ .ConfirmationURL }}` muss im Text bleiben.
+4. Öffnen Sie **Authentication → Emails → Templates → Reset Password**. Dort steht ein englischer Standardtext. Ersetzen Sie ihn durch den Text aus `supabase/email-reset-password.html` (alles unter dem Kommentar; der Betreff steht im Kommentar) und speichern Sie. Der Platzhalter `{{ .ConfirmationURL }}` muss im Text bleiben.
 
 *Warum:* SchulAsset verschickt nur eine Art von E-Mail: den Link nach „Passwort vergessen?“ an Lehrkräfte und Admins. Ohne eigenen Mailserver schickt Supabase E-Mails nur an Mitglieder des Supabase-Teams und höchstens zwei pro Stunde. Das gilt in jedem Tarif.
 
