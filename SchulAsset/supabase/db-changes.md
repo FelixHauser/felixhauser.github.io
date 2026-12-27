@@ -361,3 +361,13 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 **Tested on the live project:** new password for a test iPad and sign-in with it; e-mail arrives in German and its button opens the page for the new password (own admin login).
 
 **Rollback:** deploy the previous function (`git show a9fdfd7:SchulAsset/supabase/functions/create-ipad-account/index.ts`); in Studio, reset the template to the standard text.
+
+## 2026-12-27 — documents linked to the pupil, deletion of former pupils
+
+**Why:** OpenSpec change `delete-former-pupils`. Documents and history belonged to a pupil only through the name; data of former pupils could not be deleted.
+
+**SQL:** `supabase/changes/2026-12-27-8-delete-former-pupils.sql`: `schools.retention_years` (default 5); `pupil_id` in `terms_acceptance`, `uebergabeprotokoll`, `schadenmeldung`, `verlustmeldung` and `ipad_history`, filled in by the trigger `fill_pupil`; older rows linked where the name fits exactly one pupil; function `delete_former_pupils()`, the only way to delete a pupil and the only exception to "history is never changed".
+
+**Tested (2026-12-27):** 34 checks on a local copy of the structure, with rollback; on the live database `check-schema.sql` says OK in every line (402 items).
+
+**Rollback:** at the end of the SQL file; publish the earlier website first. Deleted pupils do not come back.

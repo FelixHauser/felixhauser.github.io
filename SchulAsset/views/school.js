@@ -7,7 +7,7 @@
 // What is typed here is kept in _sc.form until it is saved, also when the admin opens another
 // page of the admin area in between.
 
-const SCHOOL_EDIT_COLUMNS = SCHOOL_COLUMNS + ', privacy_text, imprint_text, updated_at';
+const SCHOOL_EDIT_COLUMNS = SCHOOL_COLUMNS + ', privacy_text, imprint_text, retention_years, updated_at';
 const SCHOOL_LOGO_SIZE    = 600;      // longest side in pixels after scaling down
 const SCHOOL_LOGO_MAX     = 400000;   // letters of the stored picture, about 290 KB
 
@@ -79,6 +79,12 @@ async function renderSchool() {
         <p class="panel-hint" id="sc-logo-hint"></p>
         <div id="sc-logo-error" role="alert"></div>
       </div>
+      <div class="admin-form-group">
+        <label for="sc-retention_years">Daten ehemaliger Schüler aufbewahren (Jahre)</label>
+        <input type="number" id="sc-retention_years" class="sc-years" min="1" max="30" step="1" oninput="schoolChanged('retention_years', this.value)">
+        <p class="panel-hint">So viele volle Jahre nach dem Ausscheiden können die Daten unter Verwaltung → „Daten ehemaliger Schüler löschen“
+          gelöscht werden. Es wird nichts automatisch gelöscht. Bitte die Dauer mit dem Datenschutzbeauftragten abstimmen.</p>
+      </div>
     </div>
 
     ${SCHOOL_TEXTS.map(([column, title, page]) => `
@@ -112,7 +118,7 @@ async function renderSchool() {
     </div>`;
 
   // Set here and not in the HTML, so that nothing gets lost or runs as HTML.
-  for (const column of ['name', 'short_name', 'authority', 'address', ...SCHOOL_TEXTS.map(t => t[0])]) {
+  for (const column of ['name', 'short_name', 'authority', 'address', 'retention_years', ...SCHOOL_TEXTS.map(t => t[0])]) {
     document.getElementById('sc-' + column).value = _sc.form[column] ?? '';
   }
   _showSchoolState();
@@ -197,8 +203,14 @@ async function saveSchool() {
   const { form, row } = _sc;
   if (!form.name?.trim()) { _schoolMessage('Der lange Name darf nicht leer sein.'); return; }
 
+  const years = Number(form.retention_years);
+  if (!Number.isInteger(years) || years < 1 || years > 30) {
+    _schoolMessage('Die Aufbewahrungszeit muss eine ganze Zahl von 1 bis 30 sein.');
+    return;
+  }
+
   // Only what was changed. Empty fields are stored as "nothing".
-  const changes = {};
+  const changes = years === row.retention_years ? {} : { retention_years: years };
   for (const column of ['name', 'short_name', 'authority', 'address', 'logo', 'privacy_text', 'imprint_text']) {
     const value = form[column]?.trim() || null;
     if (value !== row[column]) changes[column] = value;

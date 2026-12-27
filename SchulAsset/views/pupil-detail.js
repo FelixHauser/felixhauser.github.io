@@ -31,8 +31,6 @@ async function renderPupilDetail() {
   document.getElementById('pupil-detail-title').textContent =
     `${pupil.first_name} ${pupil.last_name}`;
 
-  const fullName = `${pupil.first_name} ${pupil.last_name}`;
-
   const [{ data: ipad }, { data: history }] = await Promise.all([
     supabase
       .from('ipads')
@@ -42,7 +40,7 @@ async function renderPupilDetail() {
     supabase
       .from('ipad_history')
       .select('id, event_type, changed_at, assigned_to, changed_by, notes, ipad:ipad_id (id, serial_number)')
-      .eq('assigned_to', fullName)
+      .eq('pupil_id', id)
       .order('changed_at', { ascending: false }),
   ]);
 

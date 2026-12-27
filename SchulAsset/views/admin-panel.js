@@ -35,6 +35,7 @@ const ADMIN_PANEL_SECTIONS = [
         ${_panelRow('Aus CSV importieren', "openCsvImportModal('pupils')", 'Mehrere neue Schüler aus einer Datei anlegen')}
         ${_panelRow('Status aus CSV aktualisieren', "openStatusImportModal('pupils')", 'Ehemalige Schüler als „nicht aktiv“ markieren (oder wieder aktivieren)')}
         ${_panelRow('Als CSV exportieren', 'exportPupils()', 'Alle Schüler als Datei, auch ehemalige — zum Bearbeiten und erneuten Einlesen')}
+        ${_panelRow('Daten ehemaliger Schüler löschen', "routeToHash('former-pupils')", 'Nach der Aufbewahrungszeit: Backup herunterladen, dann löschen')}
       </div>
       <p id="export-status-pupils" class="panel-hint"></p>
       <p class="panel-hint">${_EXPORT_NOTE}</p>`,
@@ -104,7 +105,7 @@ const ADMIN_PANEL_SECTIONS = [
         </div>
         <p id="panel-school-missing" class="panel-hint" hidden></p>
         <div class="action-group-rows panel-rows-below">
-          ${_panelRow('Angaben zur Schule', "routeToHash('school')", 'Name, Adresse, Logo, Datenschutzerklärung und Impressum')}
+          ${_panelRow('Angaben zur Schule', "routeToHash('school')", 'Name, Adresse, Logo, Aufbewahrungszeit, Datenschutzerklärung und Impressum')}
           ${_panelRow('Leihvertrag verwalten', "routeToHash('contract')", 'Neue Version vorbereiten und veröffentlichen, frühere Versionen')}
         </div>`,
     after: () => { _showPanelSchool(); _showPanelContract(); },

@@ -52,7 +52,7 @@ async function renderMeldungen() {
       .order('id')),
     fetchAllRows(() => supabase
       .from('rueckgabeprotokoll')
-      .select('id, ipad_id, serial_number, pupil_name, missing_items, accepted_at, ipad:ipad_id (status), pupil:pupil_id (id, address)')
+      .select('id, ipad_id, pupil_id, serial_number, pupil_name, missing_items, accepted_at, ipad:ipad_id (status), pupil:pupil_id (id, address)')
       .not('accepted_at', 'is', null)
       .not('missing_items', 'is', null)
       .is('missing_resolved_at', null)
@@ -292,7 +292,7 @@ async function resolveAccessories(id) {
 
   reportFailedSteps([await addHistory({
     ipad_id: r.ipad_id, event_type: 'returned', status: r.ipad?.status ?? null,
-    assigned_to: r.pupil_name, changed_by: _adminName(), changed_at: now,
+    pupil_id: r.pupil_id, assigned_to: r.pupil_name, changed_by: _adminName(), changed_at: now,
     notes: `Zubehör nachgereicht: ${parts} (${r.pupil_name})`,
   })]);
 }

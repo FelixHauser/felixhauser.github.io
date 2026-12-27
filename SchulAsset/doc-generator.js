@@ -236,6 +236,11 @@ function reportPdfData(row, serialNumber) {
 //   "first_name_erz, last_name_erz; address_erz"
 
 async function generateSchadenmeldung(data) {
+  _downloadPdf(await makeSchadenmeldungPdf(data), `Schadenmeldung_${data.serial_number}.pdf`);
+}
+
+// Returns the bytes of the PDF; also used for the backup (views/former-pupils.js).
+async function makeSchadenmeldungPdf(data) {
   const { pdfDoc, form, font, hasLetter } = await _openTemplate('document_templates/Schadensmeldung_fillable.pdf');
   data = _pdfData(data, hasLetter);
 
@@ -263,15 +268,7 @@ async function generateSchadenmeldung(data) {
 
   form.updateFieldAppearances(font);
   form.flatten();
-  const pdfBytes = await pdfDoc.save();
-  const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-  const a    = document.createElement('a');
-  a.href     = URL.createObjectURL(blob);
-  a.download = `Schadenmeldung_${data.serial_number}.pdf`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(a.href);
+  return pdfDoc.save();
 }
 
 
@@ -279,6 +276,12 @@ async function generateSchadenmeldung(data) {
 
 async function generateVerlustmeldung(data) {
   const doc = await _createPdf();
+  _drawVerlustmeldung(doc, data);
+  doc.save(`Verlustmeldung_${data.serial_number}.pdf`);
+}
+
+// Draws the report on the current page.
+function _drawVerlustmeldung(doc, data) {
   data = _pdfData(data, doc.hasLetter);
   let y = _drawHeader(doc, 'Verlustmeldung');
 
@@ -343,7 +346,6 @@ async function generateVerlustmeldung(data) {
   doc.text('Falls das Gerät wieder aufgefunden wird, ist die Schule umgehend zu informieren.', 20, y + 6.5);
 
   _footer(doc, data.filed_at);
-  doc.save(`Verlustmeldung_${data.serial_number}.pdf`);
 }
 
 
@@ -450,6 +452,12 @@ function _footer(doc, acceptedAt) {
 
 async function generateUebergabeprotokoll(data) {
   const doc = await _createPdf();
+  _drawUebergabeprotokoll(doc, data);
+  doc.save(`Übergabeprotokoll_${data.serial_number}.pdf`);
+}
+
+// Draws the protocol on the current page.
+function _drawUebergabeprotokoll(doc, data) {
   data = _pdfData(data, doc.hasLetter);
   let y = _drawHeader(doc, 'Übergabeprotokoll');
 
@@ -490,7 +498,6 @@ async function generateUebergabeprotokoll(data) {
     catch (e) { console.warn('[doc-generator] signature embed failed:', e); }
   }
   _footer(doc, data.accepted_at || data.created_at);
-  doc.save(`Übergabeprotokoll_${data.serial_number}.pdf`);
 }
 
 // Accessories lent with every iPad (Leihvertrag). A Rückgabeprotokoll stores the codes of the
@@ -523,7 +530,7 @@ async function generateRueckgabeprotokolle(protocols, filename) {
   doc.save(filename);
 }
 
-// Draws one protocol on the current page; used by both functions above.
+// Draws one protocol on the current page; also used for the backup (views/former-pupils.js).
 function _drawRueckgabeprotokoll(doc, data) {
   data = _pdfData(data, doc.hasLetter);
   let y = _drawHeader(doc, 'Rückgabeprotokoll');

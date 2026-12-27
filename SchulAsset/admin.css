@@ -1641,3 +1641,13 @@ body {
 .sc-save-bar > span { margin: 0 auto 0 0; }
 .sc-save-bar #sc-message { flex: 1 0 100%; }
 .sc-save-bar #sc-message:empty { display: none; }
+
+/* ── Daten ehemaliger Schüler (views/former-pupils.js) ── */
+.fp-block { max-width: 760px; margin-bottom: 1rem; }
+.fp-all { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; font-size: 0.9rem; cursor: pointer; }
+.fp-rows { max-height: 26rem; overflow-y: auto; margin-bottom: 1.5rem; }
+#fp-body .btn-primary { background: var(--navy); color: #fff; border: none; border-radius: 8px; padding: 0.7rem 1.1rem; margin-bottom: 0.75rem; font: inherit; font-weight: 600; cursor: pointer; }
+#fp-body .fp-delete { background: var(--red-text); }
+#fp-body .btn-primary:disabled { opacity: 0.45; cursor: default; }
+#fp-backup-info { margin-bottom: 1.25rem; }
+.sc-years { max-width: 6rem; }

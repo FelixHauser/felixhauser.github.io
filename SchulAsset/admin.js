@@ -71,6 +71,7 @@ const VIEW_RENDERERS = {
   admins:         () => renderAdmins(),
   contract:       () => renderContract(),
   school:         () => renderSchool(),
+  'former-pupils': () => renderFormerPupils(),
   'ipad-detail':  () => renderIpadDetail(),
   'pupil-detail': () => renderPupilDetail(),
   'staff-detail': () => renderStaffDetail(),

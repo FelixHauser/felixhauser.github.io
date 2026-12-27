@@ -369,7 +369,7 @@ async function _leaverFollowUps({ ipad, protocol }) {
     }),
     addHistory({
       ipad_id: ipad.id, event_type: 'returned', status: 'to_be_erased',
-      assigned_to: name, changed_by: _adminName(),
+      pupil_id: ipad.assigned_pupil_id, assigned_to: name, changed_by: _adminName(),
       // Same time as the signature: this is how the history finds the protocol for the download.
       // A protocol signed in the portal already has its own entry.
       changed_at: signedHere ? protocol.accepted_at : now,

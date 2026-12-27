@@ -328,7 +328,7 @@ Diesen Teil erledigt am besten der erste Admin selbst.
 
 ### 3.2 Angaben zur Schule
 
-Tragen Sie unter **Verwaltung → Angaben zur Schule** Namen, Adresse, Schulträger, Logo, Datenschutzerklärung und Impressum ein und speichern Sie.
+Tragen Sie unter **Verwaltung → Angaben zur Schule** Namen, Adresse, Schulträger, Logo, Aufbewahrungszeit, Datenschutzerklärung und Impressum ein und speichern Sie. Die Aufbewahrungszeit für Daten ehemaliger Schüler (voreingestellt: 5 Jahre) legt die Schule mit ihrem Datenschutzbeauftragten fest.
 
 *Warum:* Diese Angaben erscheinen in Dokumenten, auf den Zugangskarten und im Portal der Familien. Ohne eigene Texte zeigen Datenschutz und Impressum einen Platzhalter, der rechtlich nicht gültig ist.
 
@@ -565,6 +565,11 @@ Sonst: Führen Sie **TASK 2** aus [`supabase/operator-tasks.sql`](supabase/opera
 | Familie hat das Passwort vergessen | ein Admin erzeugt beim iPad ein neues und druckt die Karte |
 | Zugang sperren | **Verwaltung → Admins verwalten** oder die Seite der Lehrkraft |
 | Name, Logo oder Rechtstexte ändern | **Verwaltung → Angaben zur Schule** |
+| Daten ehemaliger Schüler löschen | **Verwaltung → Daten ehemaliger Schüler löschen**, siehe unten |
+
+**Daten ehemaliger Schüler:** SchulAsset löscht nichts automatisch. Nach der Aufbewahrungszeit lädt ein Admin zuerst ein Backup herunter (ZIP-Datei mit einem PDF pro Schüler und einer CSV-Liste) und löscht dann höchstens 100 Schüler auf einmal. Im Verlauf der iPads steht danach „gelöschte Person“.
+
+⚠️ Das Löschen lässt sich nicht rückgängig machen. Das Backup enthält personenbezogene Daten: Wo und wie lange es aufbewahrt wird, legt die Schule mit ihrem Datenschutzbeauftragten fest. In den automatischen Sicherungen von Supabase (Pro) sind die gelöschten Daten noch bis zu 7 Tage enthalten.
 
 ---
 

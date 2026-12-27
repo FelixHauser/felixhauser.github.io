@@ -1,5 +1,8 @@
 // iPad detail view — full info card and complete history timeline.
 
+// Stands in the history instead of a deleted pupil (written by delete_former_pupils() in the database).
+const DELETED_PERSON = 'gelöschte Person';
+
 // Event type labels for the history timeline.
 const EVENT_LABELS = {
   assignment:      'Zuweisung',
@@ -186,7 +189,8 @@ function buildHistoryHtml(history, error, signedReturns = []) {
     const dlLabel = DOWNLOADABLE[entry.event_type];
     const signedReturn = entry.event_type === 'returned'
       && signedReturns.find(r => new Date(r.accepted_at).getTime() === new Date(entry.changed_at).getTime());
-    const dlBtn   = signedReturn
+    const dlBtn   = entry.assigned_to === DELETED_PERSON ? ''   // the documents are deleted, too
+      : signedReturn
       ? `<button class="btn-history-download" data-id="${escapeHtml(signedReturn.id)}"
            onclick="downloadReturnProtocol(this.dataset.id)">↓ Rückgabeprotokoll herunterladen</button>`
       : dlLabel
@@ -764,7 +768,7 @@ async function submitRemoveOwner() {
     _lockPortalAccount(ipad.serial_number),
     addHistory({
       ipad_id: ipad.id, event_type: 'returned', status: ipad.status,
-      changed_by: adminName, changed_at: now,
+      pupil_id: ipad.assigned_pupil_id, changed_by: adminName, changed_at: now,
       notes: `Zuweisung aufgehoben: ${prevName}`,
     }),
   ]);
@@ -1027,7 +1031,7 @@ async function submitStatusChange() {
       _lockPortalAccount(ipad.serial_number),
       addHistory({
         ipad_id: ipad.id, event_type: 'returned', status: newStatus,
-        changed_by: adminName, changed_at: now,
+        pupil_id: ipad.assigned_pupil_id, changed_by: adminName, changed_at: now,
         notes: `Zuweisung aufgehoben (Statusänderung): ${prevName}`,
       }),
     ]));
