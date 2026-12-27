@@ -368,6 +368,6 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 
 **SQL:** `supabase/changes/2026-12-27-8-delete-former-pupils.sql`: `schools.retention_years` (default 5); `pupil_id` in `terms_acceptance`, `uebergabeprotokoll`, `schadenmeldung`, `verlustmeldung` and `ipad_history`, filled in by the trigger `fill_pupil`; older rows linked where the name fits exactly one pupil; function `delete_former_pupils()`, the only way to delete a pupil and the only exception to "history is never changed".
 
-**Tested (2026-12-27):** 34 checks on a local copy of the structure, with rollback; on the live database `check-schema.sql` says OK in every line (402 items).
+**Tested (2026-12-27):** 34 checks on a local copy of the structure, with rollback; on the live database `check-schema.sql` says OK in every line (402 items). On the live website one former test pupil was backed up and deleted; the history of the iPad shows "gelöschte Person".
 
 **Rollback:** at the end of the SQL file; publish the earlier website first. Deleted pupils do not come back.

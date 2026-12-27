@@ -20,8 +20,8 @@
 
 - [x] 4.1 SQL script with check: every line OK
 - [x] 4.2 Website after the OK to push
-- [ ] 4.3 One run with a ZZ test pupil
+- [x] 4.3 One run with a ZZ test pupil
 
 ## 5. Finish
 
-- [ ] 5.1 `db-changes.md`, `SETUP.md`, `SETUP_EN.md`, both PDF files, `CLAUDE.md`, `TODO.md`, `statusquo.md`
+- [x] 5.1 `db-changes.md`, `SETUP.md`, `SETUP_EN.md`, both PDF files, `CLAUDE.md`, `TODO.md`, `statusquo.md`
