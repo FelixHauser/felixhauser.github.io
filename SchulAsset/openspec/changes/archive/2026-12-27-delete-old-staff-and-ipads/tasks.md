@@ -16,9 +16,9 @@
 ## 4. Live (Marçal, one step at a time)
 
 - [x] 4.1 SQL script with check: every line OK
-- [ ] 4.2 Website after the OK to push
-- [ ] 4.3 One run with a ZZ Lehrkraft and a ZZ iPad
+- [x] 4.2 Website after the OK to push
+- [x] 4.3 One run with a ZZ Lehrkraft and a ZZ iPad (the iPad never had a pupil; an iPad with portal login is noted in `TODO.md`)
 
 ## 5. Finish
 
-- [ ] 5.1 `db-changes.md`, `SETUP.md`, `SETUP_EN.md`, both PDF files, `CLAUDE.md`, `TODO.md`, `statusquo.md`
+- [x] 5.1 `db-changes.md`, `SETUP.md`, `SETUP_EN.md`, both PDF files, `CLAUDE.md`, `TODO.md`, `statusquo.md`

@@ -381,3 +381,5 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 - functions `delete_former_staff`, `ipad_has_people`, `old_ipads`, `delete_old_ipads`; an iPad only when nobody who had it is stored any more
 
 SQL: `supabase/changes/2026-12-27-9-delete-old-staff-and-ipads.sql` (with the way back at the end). `check-schema.sql` afterwards: every line OK.
+
+**Tested (2026-12-27):** 36 checks on a local copy of the structure, with rollback; `check-schema.sql` OK on the live database. On the live website one ZZ Lehrkraft (without login) and one ZZ iPad (never assigned) were backed up and deleted. Not yet tried live: an iPad with a portal login.

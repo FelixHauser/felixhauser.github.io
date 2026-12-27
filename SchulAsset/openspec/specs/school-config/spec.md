@@ -84,3 +84,10 @@ Each school SHALL set on the page "Schule" for how many full years data of forme
 - **WHEN** an admin changes the period from 5 to 6 years
 - **THEN** only pupils inactive for more than 6 years can be deleted, and other schools are unchanged
 
+### Requirement: One period for old data
+The period set on the page "Schule" SHALL apply to former pupils, former Lehrkräfte and decommissioned iPads.
+
+#### Scenario: Period shown
+- **WHEN** an admin opens the page "Schule"
+- **THEN** the field says that it applies to all three
+
