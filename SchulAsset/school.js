@@ -34,6 +34,7 @@ const schoolShortName = school => school.short_name || school.name;
 // Fills in the school on the page:
 //   <img data-school-logo hidden>   its logo, or the one of the landing page (hidden until known)
 //   [data-school-name]              its long name
+//   [data-school-short-name]        its short name, or the long one
 //   [data-school-address]           its address in one line
 //   <a data-school-link>            gets the school number, so that the legal pages show its texts
 // Never throws: without an answer the page works, only without the school's own data.
@@ -47,6 +48,7 @@ async function showSchool() {
     img.hidden = false;
   });
   document.querySelectorAll('[data-school-name]').forEach(el => { el.textContent = school.name || ''; });
+  document.querySelectorAll('[data-school-short-name]').forEach(el => { el.textContent = schoolShortName(school) || ''; });
   document.querySelectorAll('[data-school-address]').forEach(el => {
     el.textContent = (school.address || '').split('\n').join(' · ');
   });
