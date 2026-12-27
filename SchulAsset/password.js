@@ -6,6 +6,7 @@
 
 let _pwUser = null;   // the signed-in user
 let _pwRole = null;   // 'admin' | 'teacher'
+let _pwFactorId = null;   // admins: the app whose code confirms the new password
 
 const _pwEl = id => document.getElementById(id);
 
@@ -25,6 +26,22 @@ async function initPassword() {
   if (roleRow.role !== 'admin' && roleRow.role !== 'teacher') {
     window.location.href = pageForRole(roleRow.role);
     return;
+  }
+
+  // Admins: a new password is confirmed with the code from the app. Asked from the server, because
+  // the stored session may be old. With the password alone only a new admin without app stays here.
+  if (roleRow.role === 'admin') {
+    const { data: factors, error: factorError } = await supabase.auth.mfa.listFactors();
+    if (factorError) {
+      _pwEl('pw-loading').textContent = 'Die Seite konnte nicht geladen werden. Bitte prüfen Sie die Internetverbindung und laden Sie die Seite neu.';
+      return;
+    }
+    _pwFactorId = currentFactorId(factors);
+    if (sessionLevel(session) !== 'aal2' && (_pwFactorId || !mustChangePassword(session.user, 'admin'))) {
+      window.location.href = 'second-step.html';
+      return;
+    }
+    _pwEl('pw-code-group').hidden = !_pwFactorId;
   }
 
   _pwUser = session.user;
@@ -60,6 +77,7 @@ function passwordErrorText(error) {
     case 'same_password':       return 'Das neue Passwort muss sich vom bisherigen unterscheiden.';
     case 'weak_password':       return 'Dieses Passwort ist zu unsicher. Bitte wählen Sie ein anderes.';
     case 'user_banned':         return 'Ihr Zugang ist gesperrt. Bitte wenden Sie sich an einen Admin.';
+    case 'insufficient_aal':    return 'Bitte melden Sie sich ab und mit dem Code aus Ihrer App neu an.';
     case 'session_not_found':
     case 'session_expired':     return 'Ihre Anmeldung ist abgelaufen. Bitte melden Sie sich neu an.';
   }
@@ -79,31 +97,40 @@ function _pwBusy(busy) {
 
 // ---- Save ----
 
+function _pwFailed(error, text) {
+  console.error('Password change failed:', error);
+  _pwBusy(false);
+  _pwError(text);
+}
+
 async function submitPassword(event) {
   event.preventDefault();
   const current = _pwEl('pw-current').value;
   const next    = _pwEl('pw-new').value;
 
   const problem = passwordProblem(current, next, _pwEl('pw-repeat').value);
-  _pwError(problem);
-  if (problem) return;
+  const code    = cleanCode(_pwEl('pw-code').value);
+  _pwError(problem ?? (_pwFactorId && !code ? 'Bitte geben Sie die 6 Ziffern aus Ihrer App ein.' : null));
+  if (problem || (_pwFactorId && !code)) return;
 
   _pwBusy(true);
 
-  // 1. Is it really this person? Signing in again checks the current password.
-  let { error } = await supabase.auth.signInWithPassword({ email: _pwUser.email, password: current });
+  // 1. Is it really this person?
+  let { error } = await checkPassword(_pwUser.email, current);
 
-  // 2. Save the new password (also removes the "must change" mark).
-  if (!error) ({ error } = await saveOwnPassword(next));
+  if (error) { _pwFailed(error, passwordErrorText(error)); return; }
 
-  if (error) {
-    console.error('Password change failed:', error);
-    _pwBusy(false);
-    _pwError(passwordErrorText(error));
-    return;
+  // 2. Admins: the code from the app.
+  if (_pwFactorId) {
+    ({ error } = await supabase.auth.mfa.challengeAndVerify({ factorId: _pwFactorId, code }));
+    if (error) { _pwFailed(error, secondStepErrorText(error)); return; }
   }
 
-  // 3. End the sessions on other devices. The password is already changed, so a failure
+  // 3. Save the new password (also removes the "must change" mark).
+  ({ error } = await saveOwnPassword(next));
+  if (error) { _pwFailed(error, passwordErrorText(error)); return; }
+
+  // 4. End the sessions on other devices. The password is already changed, so a failure
   //    here is only mentioned.
   const { error: othersError } = await supabase.auth.signOut({ scope: 'others' });
   if (othersError) console.error('Ending other sessions failed:', othersError);

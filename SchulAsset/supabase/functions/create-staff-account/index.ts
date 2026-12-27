@@ -142,13 +142,19 @@ Deno.serve(async (req) => {
       return json({ error: 'Unauthorized' }, 401)
     }
     const { data: roleRow } = await callerClient
-      .from('user_roles').select('role, school_number').eq('user_id', user.id).single()
+      .from('user_roles').select('role').eq('user_id', user.id).single()
     if (!roleRow || roleRow.role !== 'admin') {
       return json({ error: 'Forbidden' }, 403)
     }
     // A locked (banned) admin may still hold a valid token for a while: refuse them here.
     if (user.banned_until && new Date(user.banned_until).getTime() > Date.now()) {
       return json({ error: 'Forbidden' }, 403)
+    }
+    // The caller's school. Empty if an admin has entered only the password, not the code from the
+    // app (my_school() in admin-second-step.sql). This function bypasses the access rules, so it asks here.
+    const { data: school, error: schoolError } = await callerClient.rpc('my_school')
+    if (schoolError || !school) {
+      return json({ error: 'Forbidden: second sign-in step required' }, 403)
     }
 
     const body = await req.json()
@@ -162,7 +168,7 @@ Deno.serve(async (req) => {
     // One after the other: simple, and a batch of 25 takes only a few seconds.
     const results: Result[] = []
     for (const entry of accounts) {
-      results.push(await createOne(adminClient, entry, roleRow.school_number))
+      results.push(await createOne(adminClient, entry, school))
     }
 
     return json({ results })

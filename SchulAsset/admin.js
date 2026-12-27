@@ -45,9 +45,10 @@ async function initAdmin() {
     return;
   }
 
-  // A generated password has to be changed first, also when this address is opened directly.
-  if (mustChangePassword(session.user, roleRow.role)) {
-    window.location.href = 'password.html';
+  // First the code from the app and an own password, also when this address is opened directly.
+  const step = requiredStep(session, roleRow.role);
+  if (step) {
+    window.location.href = step;
     return;
   }
 
@@ -246,7 +247,7 @@ async function listStaffLogins(userIds = null) {
   return data.logins;
 }
 
-// Does one action ('lock' | 'unlock' | 'delete' | 'reset_password') for any number of logins,
+// Does one action ('lock' | 'unlock' | 'delete' | 'reset_password' | 'reset_second_step') for any number of logins,
 // in chunks of 50. Returns one result per id, in order: { user_id, email, ok, password? } or { user_id, error }.
 // A chunk that fails as a whole gives an error result for each of its ids (the other chunks still run).
 async function manageStaffAccounts(action, userIds) {

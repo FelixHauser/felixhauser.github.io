@@ -12,10 +12,22 @@ const SUPABASE_ANON_KEY = 'sb_publishable_rCMvKFXmLVqbHrvnyjiGbg_rIY7iuKm';
 // Using window.supabase = ... makes it accessible to all other script files.
 // auth options are set explicitly because the new sb_publishable_ key format
 // does not always enable session persistence by default.
-window.supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+const _createSupabaseClient = window.supabase.createClient;
+window.supabase = _createSupabaseClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     storage:            window.localStorage,
     persistSession:     true,
     detectSessionInUrl: false,
   }
 });
+
+// Checks e-mail and password without touching the current sign-in: a second client that stores
+// nothing. (Signing in again with the normal client would undo the second sign-in step of admins.)
+async function checkPassword(email, password) {
+  const client = _createSupabaseClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'schulasset-check' },
+  });
+  const { error } = await client.auth.signInWithPassword({ email, password });
+  if (!error) await client.auth.signOut({ scope: 'local' });
+  return { error };
+}

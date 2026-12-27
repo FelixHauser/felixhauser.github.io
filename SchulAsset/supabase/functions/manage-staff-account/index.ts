@@ -5,8 +5,9 @@
 //
 // Request:  POST { action: 'list' }                       all teacher and admin logins
 //           POST { action: 'list', user_ids: [uuid, …] }  only these (1 to 50; fast, for one detail page)
-//           POST { action: 'lock' | 'unlock' | 'delete' | 'reset_password', user_ids: [uuid, …] }   (1 to 50)
-// Response: list           → { logins: [ { user_id, email, role, locked, last_sign_in_at } ] }
+//           POST { action: 'lock' | 'unlock' | 'delete' | 'reset_password' | 'reset_second_step', user_ids: [uuid, …] }   (1 to 50)
+// Response: list           → { logins: [ { user_id, email, role, locked, last_sign_in_at, second_step? } ] }
+//                            second_step (admins only): is an authenticator app set up?
 //           the others     → { results: [ { user_id, email, ok: true, password? } | { user_id, error } ] }
 //                            one result per id, HTTP 200 even when single entries fail.
 //
@@ -22,6 +23,8 @@
 //     active admin (counted over the whole call).
 //   - reset_password: 12 random characters, returned once, never stored or logged. Marks the login
 //     `must_change_password`, so the person chooses an own password at the next sign-in.
+//   - reset_second_step: only for ANOTHER admin (lost phone); removes the authenticator app, so the person
+//     sets up a new one at the next sign-in (OpenSpec change `admin-second-step`).
 //
 // Deploy: paste into Supabase Studio → Edge Functions → manage-staff-account → Deploy.
 // Studio has no automatic deployment from the repo: redeploy after every change here.
@@ -93,6 +96,24 @@ async function loadRoleRows(adminClient: any, school: number): Promise<{ user_id
     if (data.length < 1000) break
   }
   return rows
+}
+
+// Is an authenticator app set up for this login?
+// deno-lint-ignore no-explicit-any
+async function hasSecondStep(adminClient: any, userId: string): Promise<boolean> {
+  const { data, error } = await adminClient.auth.admin.mfa.listFactors({ userId })
+  if (error) throw new Error('Zwei-Schritt-Anmeldung konnte nicht gelesen werden: ' + error.message)
+  // deno-lint-ignore no-explicit-any
+  return data.factors.some((f: any) => f.status === 'verified')
+}
+
+// Adds second_step to the admins in a list of logins.
+// deno-lint-ignore no-explicit-any
+async function addSecondStep(adminClient: any, logins: any[]) {
+  await Promise.all(logins.filter(l => l.role === 'admin').map(async l => {
+    l.second_step = await hasSecondStep(adminClient, l.user_id)
+  }))
+  return logins
 }
 
 // List: teacher and admin logins of one school only (never the iPad portal logins).
@@ -179,6 +200,18 @@ async function actOne(
     return fail('Der letzte aktive Admin kann nicht gesperrt oder gelöscht werden')
   }
 
+  if (action === 'reset_second_step') {
+    if (roleRow.role !== 'admin') return fail('Nur Admins haben eine Zwei-Schritt-Anmeldung')
+    if (userId === callerId) return fail('Die eigene App wechseln Sie selbst: links unten unter „Zwei-Schritt-Anmeldung“')
+    const { data, error } = await adminClient.auth.admin.mfa.listFactors({ userId })
+    if (error) return fail('Zwei-Schritt-Anmeldung konnte nicht gelesen werden: ' + error.message)
+    for (const factor of data.factors) {
+      const { error: deleteError } = await adminClient.auth.admin.mfa.deleteFactor({ userId, id: factor.id })
+      if (deleteError) return fail('Zurücksetzen fehlgeschlagen: ' + deleteError.message)
+    }
+    return { user_id: userId, email, ok: true }
+  }
+
   if (action === 'lock') {
     const { error } = await adminClient.auth.admin.updateUserById(userId, { ban_duration: LOCK_DURATION })
     if (error) return fail('Sperren fehlgeschlagen: ' + error.message)
@@ -239,13 +272,19 @@ Deno.serve(async (req) => {
       return json({ error: 'Unauthorized' }, 401)
     }
     const { data: roleRow } = await callerClient
-      .from('user_roles').select('role, school_number').eq('user_id', user.id).single()
+      .from('user_roles').select('role').eq('user_id', user.id).single()
     if (!roleRow || roleRow.role !== 'admin') {
       return json({ error: 'Forbidden' }, 403)
     }
     // A locked (banned) admin may still hold a valid token for a while: refuse them here.
     if (user.banned_until && new Date(user.banned_until).getTime() > Date.now()) {
       return json({ error: 'Forbidden' }, 403)
+    }
+    // The caller's school. Empty if an admin has entered only the password, not the code from the
+    // app (my_school() in admin-second-step.sql). This function bypasses the access rules, so it asks here.
+    const { data: school, error: schoolError } = await callerClient.rpc('my_school')
+    if (schoolError || !school) {
+      return json({ error: 'Forbidden: second sign-in step required' }, 403)
     }
 
     const body   = await req.json()
@@ -258,10 +297,10 @@ Deno.serve(async (req) => {
           || !only.every((id: unknown) => typeof id === 'string' && UUID_RE.test(id)))) {
         return json({ error: `user_ids must contain 1 to ${MAX_ENTRIES} valid ids` }, 400)
       }
-      return json({ logins: await listLogins(adminClient, roleRow.school_number, only ?? null) })
+      return json({ logins: await addSecondStep(adminClient, await listLogins(adminClient, school, only ?? null)) })
     }
 
-    if (!['lock', 'unlock', 'delete', 'reset_password'].includes(action)) {
+    if (!['lock', 'unlock', 'delete', 'reset_password', 'reset_second_step'].includes(action)) {
       return json({ error: 'Unknown action' }, 400)
     }
     const ids = body?.user_ids
@@ -270,12 +309,12 @@ Deno.serve(async (req) => {
     }
 
     // Counted once per call; actOne keeps it up to date as entries are processed.
-    const activeAdmins = await activeAdminIds(adminClient, roleRow.school_number)
+    const activeAdmins = await activeAdminIds(adminClient, school)
 
     // One after the other: simple, and a batch of 50 takes only a few seconds.
     const results: Result[] = []
     for (const id of ids) {
-      results.push(await actOne(adminClient, roleRow.school_number, action, id, user.id, activeAdmins))
+      results.push(await actOne(adminClient, school, action, id, user.id, activeAdmins))
     }
 
     return json({ results })

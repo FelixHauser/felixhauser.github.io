@@ -1,5 +1,5 @@
 // Shared dialogs for actions on teacher and admin logins:
-// lock, unlock, delete, set a new password. (OpenSpec change `manage-logins`.)
+// lock, unlock, delete, set a new password, reset the second sign-in step. (OpenSpec change `manage-logins`.)
 //
 // Used by the Lehrkraft detail page, the Lehrkräfte list (batch) and the Admins page.
 // The server (Edge Function manage-staff-account) does the work and enforces the rules;
@@ -32,6 +32,16 @@ const LOGIN_ACTIONS = {
     done:   'neues Passwort gesetzt',
     text:   who => `Für ${who} wird ein neues Passwort erzeugt. Das alte Passwort funktioniert danach nicht mehr.
                     Das neue Passwort wird einmal angezeigt und nicht gespeichert.`,
+  },
+  // Admins only (OpenSpec change `admin-second-step`): for a colleague who lost the phone.
+  reset_second_step: {
+    title:  'Zwei-Schritt-Anmeldung zurücksetzen',
+    button: 'Zurücksetzen',
+    done:   'zurückgesetzt',
+    text:   who => `Die Authenticator-App von ${who} funktioniert danach nicht mehr. Bei der nächsten Anmeldung wird
+                    mit dem Passwort eine neue App eingerichtet. Bitte prüfen Sie vorher, dass die Bitte wirklich von
+                    dieser Person kommt.<br><br><strong>Handy gestohlen?</strong> Setzen Sie zusätzlich ein neues Passwort
+                    oder sperren Sie den Zugang.`,
   },
 };
 

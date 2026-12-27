@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SchulAsset — Login</title>
-  <link rel="stylesheet" href="login.css?v=20261227-6">
+  <link rel="stylesheet" href="login.css?v=20261227-7">
 </head>
 <body>
 
@@ -102,6 +102,11 @@
         <label for="new-password" data-i18n="login.newPasswordLabel">Neues Passwort</label>
         <input type="password" id="new-password" autocomplete="new-password">
       </div>
+      <!-- Only for admins with a second sign-in step -->
+      <div class="form-group" id="reset-code-group" hidden>
+        <label for="reset-code" data-i18n="login.codeLabel">6-stelliger Code aus Ihrer Authenticator-App</label>
+        <input type="text" id="reset-code" class="code-input" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" maxlength="12">
+      </div>
       <div id="new-pw-msg" class="error-msg" hidden></div>
       <button type="button" class="login-btn" onclick="handleNewPassword()" data-i18n="login.savePassword">
         Passwort speichern
@@ -120,12 +125,12 @@
   <!-- Supabase JS client (CDN) — must come before our own scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
   <!-- Our files, in dependency order -->
-  <script src="school-config.js?v=20261227-6"></script>
-  <script src="supabase-client.js?v=20261227-6"></script>
-  <script src="account-pages.js?v=20261227-6"></script>
-  <script src="translations.js?v=20261227-6"></script>
-  <script src="qr-login-url.js?v=20261227-6"></script>
-  <script src="auth.js?v=20261227-6"></script>
+  <script src="school-config.js?v=20261227-7"></script>
+  <script src="supabase-client.js?v=20261227-7"></script>
+  <script src="account-pages.js?v=20261227-7"></script>
+  <script src="translations.js?v=20261227-7"></script>
+  <script src="qr-login-url.js?v=20261227-7"></script>
+  <script src="auth.js?v=20261227-7"></script>
   <script>
     // Apply translations on first load (language is read from localStorage or defaults to 'de').
     applyTranslations();

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SchulAsset — Zwei-Schritt-Anmeldung</title>
+  <!-- Same look as the login page. German only, like the admin area: only admins come here. -->
+  <link rel="stylesheet" href="login.css?v=20261227-7">
+</head>
+<body>
+
+  <div class="login-card">
+
+    <div class="login-header">
+      <img src="mlks_logo.png" data-school-logo class="school-logo" alt="Martin-Luther-King-Schule">
+      <div class="login-divider"></div>
+      <h1 class="app-title">Zwei-Schritt-Anmeldung</h1>
+      <p class="app-subtitle" id="ss-user"></p>
+    </div>
+
+    <p id="ss-loading" class="pw-intro">Wird geladen…</p>
+
+    <!-- Already set up and fully signed in: second-step.js shows this to change the app -->
+    <div id="ss-manage" hidden>
+      <div class="success-msg" role="status" id="ss-state">Die Zwei-Schritt-Anmeldung ist eingerichtet.</div>
+      <p class="pw-intro">
+        Sie haben ein neues Handy oder möchten eine andere App verwenden? Dann richten Sie hier die neue App ein.
+        Die bisherige funktioniert so lange weiter, bis Sie den Code der neuen eingegeben haben.
+      </p>
+      <button type="button" class="login-btn" onclick="startSetup()">Neue App einrichten</button>
+      <div class="pw-secondary">
+        <button type="button" class="btn-forgot-link" onclick="leaveSecondStep()">Zurück</button>
+      </div>
+    </div>
+
+    <!-- Setting up: QR code; the code field below belongs to it -->
+    <div id="ss-setup" hidden>
+      <p class="pw-intro">
+        Admins melden sich mit Passwort und einem Code an. So nützt ein gestohlenes Passwort allein niemandem etwas.
+        Den Code zeigt eine Authenticator-App Ihrer Wahl, zum Beispiel Microsoft Authenticator,
+        Google Authenticator oder die App „Passwörter“ von Apple.
+      </p>
+      <ol class="ss-steps">
+        <li>Öffnen Sie die App und fügen Sie ein neues Konto hinzu.</li>
+        <li>Scannen Sie diesen QR-Code mit der App:</li>
+      </ol>
+      <img id="ss-qr" class="ss-qr" alt="QR-Code für die Authenticator-App">
+      <details class="ss-key">
+        <summary>QR-Code lässt sich nicht scannen?</summary>
+        <p>Geben Sie diesen Schlüssel in der App ein:</p>
+        <code id="ss-secret"></code>
+      </details>
+      <p class="field-hint ss-reserve">
+        Tipp: Scannen Sie den Code auch mit einem zweiten Gerät. Dann kommen Sie weiter hinein, wenn eines verloren geht.
+      </p>
+    </div>
+
+    <!-- The code: for setting up and at every sign-in -->
+    <form id="ss-form" onsubmit="submitCode(event)" novalidate hidden>
+      <p id="ss-enter" class="pw-intro">Öffnen Sie Ihre Authenticator-App und geben Sie den Code für SchulAsset ein.</p>
+      <div class="form-group">
+        <label for="ss-code">6-stelliger Code aus der App</label>
+        <input type="text" id="ss-code" class="code-input" inputmode="numeric" autocomplete="one-time-code"
+               spellcheck="false" maxlength="12" required>
+      </div>
+      <div id="ss-error" class="error-msg" role="alert" hidden></div>
+      <button type="submit" id="ss-submit" class="login-btn">Bestätigen</button>
+      <p id="ss-lost" class="field-hint ss-reserve">
+        Handy verloren? Ein anderer Admin Ihrer Schule kann die Zwei-Schritt-Anmeldung unter
+        Verwaltung → Admins zurücksetzen.
+      </p>
+      <div class="pw-secondary">
+        <button type="button" id="ss-cancel" class="btn-forgot-link" onclick="cancelSetup()" hidden>Abbrechen</button>
+        <button type="button" id="ss-logout" class="btn-forgot-link" onclick="logoutFromSecondStep()">Abmelden</button>
+      </div>
+    </form>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
+  <script src="school-config.js?v=20261227-7"></script>
+  <script src="supabase-client.js?v=20261227-7"></script>
+  <script src="account-pages.js?v=20261227-7"></script>
+  <script src="second-step.js?v=20261227-7"></script>
+  <script>initSecondStep();</script>
+</body>
+</html>

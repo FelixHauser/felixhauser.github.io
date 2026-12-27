@@ -94,6 +94,12 @@ Deno.serve(async (req) => {
     if (user.banned_until && new Date(user.banned_until).getTime() > Date.now()) {
       return json({ error: 'Forbidden' }, 403)
     }
+    // The caller's school. Empty if an admin has entered only the password, not the code from the
+    // app (my_school() in admin-second-step.sql). This function bypasses the access rules, so it asks here.
+    const { data: school, error: schoolError } = await callerClient.rpc('my_school')
+    if (schoolError || !school) {
+      return json({ error: 'Forbidden: second sign-in step required' }, 403)
+    }
 
     // Parse request.
     const { serial_number } = await req.json()

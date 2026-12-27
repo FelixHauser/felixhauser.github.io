@@ -104,9 +104,10 @@ async function initLookup() {
     return;
   }
 
-  // A generated password has to be changed first, also when this address is opened directly.
-  if (mustChangePassword(session.user, roleRow.role)) {
-    window.location.href = 'password.html';
+  // First an own password (admins: also the code from the app), also when this address is opened directly.
+  const step = requiredStep(session, roleRow.role);
+  if (step) {
+    window.location.href = step;
     return;
   }
 

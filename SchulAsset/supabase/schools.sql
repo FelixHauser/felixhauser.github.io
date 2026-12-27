@@ -78,11 +78,15 @@ CREATE UNIQUE INDEX contract_versions_one_draft ON public.contract_versions (sch
 -- ── Helpers ───────────────────────────────────────────────────────
 
 -- The school of the login that asks, or NULL. No parameter, so nobody can choose another one.
+-- Admins only get it after the second sign-in step: 'aal2' in the login's token means password AND code
+-- (OpenSpec change `admin-second-step`; the same function is in admin-second-step.sql).
 CREATE OR REPLACE FUNCTION public.my_school()
 RETURNS integer
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
-  SELECT r.school_number FROM public.user_roles r WHERE r.user_id = auth.uid()
+  SELECT r.school_number FROM public.user_roles r
+   WHERE r.user_id = auth.uid()
+     AND (r.role <> 'admin' OR COALESCE(auth.jwt() ->> 'aal', '') = 'aal2')
 $$;
 
 -- The only school, or NULL if there are several. Used for rows that are entered without a login

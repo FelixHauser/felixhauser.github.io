@@ -37,10 +37,12 @@ async function renderAdmins() {
       <tr>
         <td>${escapeHtml(l.email)}${own ? ' <span class="field-hint">(Sie)</span>' : ''}</td>
         <td>${loginStateBadge(l)}</td>
+        <td>${secondStepBadge(l)}</td>
         <td>${l.last_sign_in_at ? escapeHtml(new Date(l.last_sign_in_at).toLocaleString('de-DE')) : '—'}</td>
         <td style="white-space:nowrap">
           ${own ? '' : lockButton}
           <button class="btn-action-detail" onclick="adminLoginAction('reset_password','${l.user_id}')">Neues Passwort</button>
+          ${own || !l.second_step ? '' : `<button class="btn-action-detail" onclick="adminLoginAction('reset_second_step','${l.user_id}')">Zwei-Schritt zurücksetzen</button>`}
           ${own ? '' : `<button class="btn-action-detail" onclick="adminLoginAction('delete','${l.user_id}')">Löschen</button>`}
         </td>
       </tr>`;
@@ -50,13 +52,22 @@ async function renderAdmins() {
     <div class="result-count">${_adminLogins.length} Admin${_adminLogins.length !== 1 ? 's' : ''}</div>
     <div class="table-wrap">
       <table class="data-table">
-        <thead><tr><th>E-Mail</th><th>Zugang</th><th>Letzte Anmeldung</th><th></th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="4">Keine Admins gefunden.</td></tr>'}</tbody>
+        <thead><tr><th>E-Mail</th><th>Zugang</th><th>Zwei-Schritt</th><th>Letzte Anmeldung</th><th></th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="5">Keine Admins gefunden.</td></tr>'}</tbody>
       </table>
     </div>
     <p class="panel-hint">Den eigenen Zugang können Sie nicht sperren oder löschen, und der letzte aktive Admin
-      bleibt immer erhalten. Neue Admins legen Sie unter Verwaltung → Zugänge an.</p>
+      bleibt immer erhalten. Neue Admins legen Sie unter Verwaltung → Zugänge an.
+      Hat ein Admin das Handy verloren, setzen Sie hier die Zwei-Schritt-Anmeldung zurück. Es sollte immer mindestens zwei Admins geben.</p>
   `;
+}
+
+// State of the second sign-in step: `second_step` is true or false in the server's list.
+function secondStepBadge(login) {
+  if (login.second_step === undefined) return '—';
+  return login.second_step
+    ? '<span class="badge" style="background:#34c759">eingerichtet</span>'
+    : '<span class="badge" style="background:#ff9f0a">fehlt</span>';
 }
 
 // Opens the confirmation dialog for one admin login (ids come from the server's list, so they are safe in onclick).

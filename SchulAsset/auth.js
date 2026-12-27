@@ -44,8 +44,8 @@ async function handleLogin(event) {
     return;
   }
 
-  // Route to the correct interface (or to password.html if a generated password must be changed).
-  window.location.href = pageAfterLogin(authData.user, roleRow.role);
+  // Route to the correct interface (or first to password.html / second-step.html).
+  window.location.href = pageAfterLogin(authData.session, roleRow.role);
 }
 
 // --- Forgot / reset password ---
@@ -74,6 +74,9 @@ window.addEventListener('load', () => {
   }
 });
 
+// The app whose code is needed to save a new password after a reset link, or null.
+let _resetFactorId = null;
+
 // Signs the person in with the session from the reset link, then shows the new-password form.
 // Done by hand because supabase-client.js switches off detectSessionInUrl. Without this step
 // saving failed with "Auth session missing" (or would have changed the password of whoever
@@ -91,6 +94,16 @@ async function _openResetLink(link) {
     showError(t('login.errorResetLink'));
     return;
   }
+
+  // Admins with a second sign-in step: Supabase only saves a new password together with the code.
+  const { data: factors, error: factorError } = await supabase.auth.mfa.listFactors();
+  if (factorError) {
+    console.error('Reset link failed:', factorError);
+    showError(t('login.errorResetLink'));
+    return;
+  }
+  _resetFactorId = currentFactorId(factors);
+  document.getElementById('reset-code-group').hidden = !_resetFactorId;
   showNewPasswordForm();
 }
 
@@ -173,6 +186,24 @@ async function handleNewPassword() {
     return;
   }
 
+  if (_resetFactorId) {
+    const code = cleanCode(document.getElementById('reset-code').value);
+    const { error: codeError } = code
+      ? await supabase.auth.mfa.challengeAndVerify({ factorId: _resetFactorId, code })
+      : { error: { code: 'mfa_verification_failed' } };
+    if (codeError) {
+      console.error('Second step failed:', codeError);
+      msgEl.textContent = isWrongCode(codeError)
+        ? t('login.errorCode')
+        : t('login.errorPrefix') + ' ' + codeError.message;
+      msgEl.hidden = false;
+      return;
+    }
+    // Confirmed for this session: not asked again if saving fails, for example for a weak password.
+    _resetFactorId = null;
+    document.getElementById('reset-code-group').hidden = true;
+  }
+
   const { data, error } = await saveOwnPassword(password);
 
   if (error) {
@@ -187,7 +218,8 @@ async function handleNewPassword() {
   // Admins go back to the admin area, teachers to the lookup page.
   const { data: roleRow } = await supabase
     .from('user_roles').select('role').eq('user_id', data.user.id).single();
-  const target = pageForRole(roleRow?.role);
+  const { data: { session } } = await supabase.auth.getSession();
+  const target = pageAfterLogin(session, roleRow?.role);
   setTimeout(() => { window.location.href = target; }, 1500);
 }
 
