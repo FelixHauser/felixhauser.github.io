@@ -55,6 +55,10 @@ body {
 .portal-logo {
   height: 36px;
   width: auto;
+  /* On narrow phones the logo gives way first; it gets smaller but is never distorted. */
+  min-width: 0;
+  object-fit: contain;
+  object-position: left center;
 }
 
 .header-right {
@@ -112,6 +116,17 @@ body {
 .btn-logout:hover {
   border-color: var(--red-text);
   color: var(--red-text);
+}
+
+/* ---- Compact header on narrow phones ----
+   At full size the German header needs about 393px. */
+
+@media (max-width: 420px) {
+  .portal-header { padding: 0.75rem 1rem; gap: 0.5rem; }
+  .header-right  { gap: 0.5rem; flex-shrink: 0; }
+  .lang-switcher { gap: 0.2rem; }
+  .lang-btn      { padding: 0.2rem 0.4rem; }
+  .btn-logout    { padding: 0.3rem 0.5rem; }
 }
 
 /* =========================================================
