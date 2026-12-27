@@ -17,5 +17,5 @@
 ## 4. Finish
 
 - [x] 4.1 Marçal reads the text on the local server
-- [ ] 4.2 Commit and push only after Marçal's OK; check the live pages
-- [ ] 4.3 Update `statusquo.md`; add the exception for the school's name and the rule for new libraries to `CLAUDE.md`
+- [x] 4.2 Commit and push only after Marçal's OK; check the live pages
+- [x] 4.3 Update `statusquo.md`; add the exception for the school's name and the rule for new libraries to `CLAUDE.md`

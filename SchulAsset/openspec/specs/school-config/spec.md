@@ -5,7 +5,7 @@
 Each school sets its names, address, Schulträger, logo and legal texts itself in the admin area. They are stored once per school in the database; only the logo of the landing page is a file.
 ## Requirements
 ### Requirement: School identity in the database
-Short name, long name, address, Schulträger, logo, privacy text and Impressum SHALL be stored once per school in the database. After signing in, the portal, the lookup page, the admin area and the printed access card SHALL show those of the own school. No page or script SHALL contain the name of a particular school outside the general legal texts.
+Short name, long name, address, Schulträger, logo, privacy text and Impressum SHALL be stored once per school in the database. After signing in, the portal, the lookup page, the admin area and the printed access card SHALL show those of the own school. No page or script SHALL contain the name of a particular school outside the general legal texts and the credits on the about page.
 
 #### Scenario: Two schools
 - **WHEN** families of two schools sign in on the same website
