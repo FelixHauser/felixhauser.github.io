@@ -26,27 +26,23 @@ const TYPE_LABEL = {
 // ---- Auth guard ----
 // Called immediately on page load — bounces non-admins back to login.
 async function initAdmin() {
-  const { data: { session } } = await supabase.auth.getSession();
+  const { session, role, error } = await currentLogin();
+
+  if (error) { showConnectionProblem(error); return; }
 
   if (!session) {
     window.location.href = 'login.html';
     return;
   }
 
-  const { data: roleRow } = await supabase
-    .from('user_roles')
-    .select('role')
-    .eq('user_id', session.user.id)
-    .single();
-
-  if (!roleRow || roleRow.role !== 'admin') {
-    await supabase.auth.signOut();
+  if (role !== 'admin') {
+    await signOutHere();
     window.location.href = 'login.html';
     return;
   }
 
   // First the code from the app and an own password, also when this address is opened directly.
-  const step = requiredStep(session, roleRow.role);
+  const step = requiredStep(session, role);
   if (step) {
     window.location.href = step;
     return;
@@ -140,7 +136,7 @@ function closeSidebar() {
 // ---- Logout ----
 
 async function logout() {
-  await supabase.auth.signOut();
+  await signOutHere();
   window.location.href = 'login.html';
 }
 

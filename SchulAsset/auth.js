@@ -44,6 +44,8 @@ async function handleLogin(event) {
     return;
   }
 
+  if (roleRow.role === 'admin') rememberAdminSession(authData.user.id);
+
   // Route to the correct interface (or first to password.html / second-step.html).
   window.location.href = pageAfterLogin(authData.session, roleRow.role);
 }
@@ -71,8 +73,18 @@ window.addEventListener('load', () => {
   if (link.get('type') === 'recovery' || link.has('error_code')) {
     history.replaceState(null, '', window.location.pathname);   // no tokens in the address bar
     _openResetLink(link);
+    return;
   }
+
+  _forwardSignedInAdmin();
 });
+
+// An admin who is still signed in does not need the form (OpenSpec change `stay-signed-in`).
+// Families and Lehrkräfte get it as before: a family may want to sign in for a second child.
+async function _forwardSignedInAdmin() {
+  const { session, role } = await currentLogin();
+  if (session && role === 'admin') window.location.replace(pageAfterLogin(session, role));
+}
 
 // The app whose code is needed to save a new password after a reset link, or null.
 let _resetFactorId = null;
@@ -219,6 +231,7 @@ async function handleNewPassword() {
   const { data: roleRow } = await supabase
     .from('user_roles').select('role').eq('user_id', data.user.id).single();
   const { data: { session } } = await supabase.auth.getSession();
+  if (roleRow?.role === 'admin') rememberAdminSession(session.user.id);
   const target = pageAfterLogin(session, roleRow?.role);
   setTimeout(() => { window.location.href = target; }, 1500);
 }

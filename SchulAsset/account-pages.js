@@ -86,3 +86,86 @@ function secondStepErrorText(error) {
 function saveOwnPassword(password) {
   return supabase.auth.updateUser({ password, data: { must_change_password: false } });
 }
+
+// ---- Staying signed in (OpenSpec change `stay-signed-in`) ----
+//
+// Supabase keeps a session in this browser until "Abmelden". For admins that is only wanted on the
+// own computer, so there is a switch (Verwaltung → Anmeldung), off by default:
+//   on    localStorage has an entry for this login: the session stays.
+//   off   the session ends when the browser is closed. Noticed by a cookie without an end date, which
+//         the browser deletes when it closes and which all its tabs share. If it is missing, the
+//         session is ended before any data is shown.
+// Families and Lehrkräfte are not affected: only pages that know "this is an admin" call
+// rememberAdminSession().
+
+const STAY_KEY          = 'schulasset-stay-';           // + user id: the switch is on for this login
+const ADMIN_SESSION_KEY = 'schulasset-admin-session';   // user id of the admin signed in in this browser
+const BROWSER_COOKIE    = 'schulasset-browser-open';
+
+const staysSignedIn = userId => localStorage.getItem(STAY_KEY + userId) === '1';
+
+function setStaySignedIn(userId, stay) {
+  if (stay) localStorage.setItem(STAY_KEY + userId, '1');
+  else      localStorage.removeItem(STAY_KEY + userId);
+}
+
+// To be called as soon as an admin has signed in, and on every page an admin opens.
+function rememberAdminSession(userId) {
+  localStorage.setItem(ADMIN_SESSION_KEY, userId);
+  const folder = location.pathname.replace(/[^/]*$/, '');
+  const secure = location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${BROWSER_COOKIE}=1; path=${folder}; SameSite=Strict${secure}`;
+}
+
+// Was the browser closed since this admin signed in, and the switch is off?
+function _endedWithBrowser(userId) {
+  return localStorage.getItem(ADMIN_SESSION_KEY) === userId
+    && !staysSignedIn(userId)
+    && !document.cookie.split('; ').includes(BROWSER_COOKIE + '=1');
+}
+
+// Who is signed in here? Returns { session, role, error }.
+//   session null, error null   nobody (or the session has just been ended, see above)
+//   role null, error null      the login has no role
+//   error                      not known, for example without a connection: do NOT sign out
+async function currentLogin() {
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (!session) {
+    const offline = sessionError?.name === 'AuthRetryableFetchError';
+    return { session: null, role: null, error: offline ? sessionError : null };
+  }
+  if (_endedWithBrowser(session.user.id)) {
+    await signOutHere();
+    return { session: null, role: null, error: null };
+  }
+
+  const { data, error } = await supabase
+    .from('user_roles').select('role').eq('user_id', session.user.id).maybeSingle();
+  if (error) return { session, role: null, error };
+  if (data?.role === 'admin') rememberAdminSession(session.user.id);
+  return { session, role: data?.role ?? null, error: null };
+}
+
+// Signs out on this device only; other devices of the same login stay signed in.
+function signOutHere() {
+  localStorage.removeItem(ADMIN_SESSION_KEY);
+  return supabase.auth.signOut({ scope: 'local' });
+}
+
+// Covers the page when it is not known who is signed in. Trying again just loads the page again.
+function showConnectionProblem(error) {
+  console.error('Reading the sign-in failed:', error);
+  const box = document.createElement('div');
+  box.id = 'connection-problem';
+  box.setAttribute('role', 'alert');
+  box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;'
+    + 'justify-content:center;gap:1rem;padding:1.5rem;background:#fff;color:#1f2937;text-align:center;line-height:1.5';
+  box.innerHTML = `
+    <p style="max-width:24rem">Die Seite konnte nicht geladen werden. Bitte prüfen Sie die Internetverbindung.<br>
+      Sie bleiben angemeldet.</p>
+    <button type="button" onclick="location.reload()" style="padding:0.7rem 1.4rem;border:0;border-radius:8px;
+      background:#1E3A5F;color:#fff;font:inherit;font-weight:600;cursor:pointer">Erneut versuchen</button>
+    <button type="button" onclick="signOutHere().then(() => { location.href = 'login.html'; })" style="border:0;
+      background:none;color:#6b7280;font:inherit;text-decoration:underline;cursor:pointer">Abmelden</button>`;
+  document.body.appendChild(box);
+}

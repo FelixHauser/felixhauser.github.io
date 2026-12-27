@@ -1551,3 +1551,32 @@ body {
   .ct-columns { grid-template-columns: 1fr; }
   #ct-text, .ct-preview { height: 45vh; }
 }
+
+/* ---- Switch in a panel row (Verwaltung → Anmeldung) ---- */
+.panel-switch-row { cursor: pointer; }
+.panel-switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border-radius: 13px;
+  background: #C7CDD6;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.panel-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s ease;
+}
+.panel-switch:checked        { background: #34C759; }
+.panel-switch:checked::after { transform: translateX(18px); }
+.panel-switch:focus-visible  { outline: 2px solid var(--navy); outline-offset: 2px; }

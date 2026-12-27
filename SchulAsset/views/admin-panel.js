@@ -72,6 +72,24 @@ const ADMIN_PANEL_SECTIONS = [
       <p class="panel-hint">Zugänge für Lehrkräfte werden auf der Seite „Lehrkräfte“ eingerichtet und verwaltet (auch mehrere auf einmal).</p>`,
   },
   {
+    title: 'Anmeldung',
+    render: () => `
+      <div class="action-group-rows">
+        <label class="action-row panel-switch-row">
+          <span class="action-row-text">
+            <span class="action-row-label">Auf diesem Gerät angemeldet bleiben</span>
+            <span class="action-row-desc">Ein: angemeldet bis zum Abmelden. Aus: Die Anmeldung endet, wenn der Browser geschlossen wird.</span>
+          </span>
+          <input type="checkbox" role="switch" id="stay-switch" class="panel-switch" disabled>
+        </label>
+        ${_panelRow('Auf allen Geräten abmelden', 'openSignOutEverywhere()', 'Zum Beispiel, wenn ein Gerät verloren gegangen ist')}
+      </div>
+      <p class="panel-hint">Die Einstellung gilt nur für Sie und nur in diesem Browser. Bitte nur auf dem eigenen Gerät
+        einschalten. An gemeinsam genutzten Geräten und am Handy immer „Abmelden“ drücken: Manche Browser stellen
+        nach dem Schließen die letzte Sitzung wieder her.</p>`,
+    after: () => _connectStaySwitch(),
+  },
+  {
     title: 'Schule',
     render: () => {
       const s = window.SCHOOL || {};
@@ -103,6 +121,39 @@ const ADMIN_PANEL_SECTIONS = [
       <div id="syscheck-results" class="syscheck-results"></div>`,
   },
 ];
+
+// ---- Anmeldung (OpenSpec change `stay-signed-in`; the rules are in account-pages.js) ----
+
+async function _connectStaySwitch() {
+  const { data: { session } } = await supabase.auth.getSession();
+  const box = document.getElementById('stay-switch');
+  if (!session || !box) return;
+  box.checked  = staysSignedIn(session.user.id);
+  box.disabled = false;
+  box.onchange = () => setStaySignedIn(session.user.id, box.checked);
+}
+
+function openSignOutEverywhere() {
+  _openModal('Auf allen Geräten abmelden', `
+    <p style="font-size:0.875rem;color:var(--text-secondary)">
+      Sie werden hier und auf allen anderen Geräten abgemeldet. Ein anderes Gerät, auf dem SchulAsset gerade offen ist,
+      verliert den Zugriff nach spätestens einer Stunde.<br><br>
+      <strong>Gerät gestohlen?</strong> Ändern Sie zusätzlich Ihr Passwort.
+    </p>`, 'Überall abmelden', signOutEverywhere);
+}
+
+async function signOutEverywhere() {
+  _setBusy(true, 'Überall abmelden');
+  const { error } = await supabase.auth.signOut({ scope: 'global' });
+  if (error) {
+    console.error('Signing out everywhere failed:', error);
+    _setBusy(false, 'Überall abmelden');
+    _modalError('Das Abmelden hat nicht geklappt. Bitte prüfen Sie die Internetverbindung und versuchen Sie es noch einmal.');
+    return;
+  }
+  localStorage.removeItem(ADMIN_SESSION_KEY);
+  window.location.href = 'login.html';
+}
 
 // Version, date and blank PDF of the current Leihvertrag.
 async function _showPanelContract() {

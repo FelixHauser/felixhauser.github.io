@@ -8,7 +8,6 @@
 // Supabase makes the QR code and checks the codes. This page is only the way in: the database
 // itself refuses an admin's login without the code (my_school() in supabase/admin-second-step.sql).
 
-let _ssSession  = null;
 let _ssFactorId = null;   // the app whose code is asked for
 let _ssOld      = [];     // apps to remove once the new one is confirmed
 
@@ -17,20 +16,14 @@ const _ssEl = id => document.getElementById(id);
 // ---- Page start ----
 
 async function initSecondStep() {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) { window.location.href = 'login.html'; return; }
-  _ssSession = session;
-
-  const { data: roleRow, error: roleError } = await supabase
-    .from('user_roles').select('role').eq('user_id', session.user.id).single();
-  if (roleRow && roleRow.role !== 'admin') { window.location.href = pageForRole(roleRow.role); return; }
+  const { session, role, error: loginError } = await currentLogin();
+  if (loginError)        { showConnectionProblem(loginError); return; }
+  if (!session || !role) { window.location.href = 'login.html'; return; }
+  if (role !== 'admin')  { window.location.href = pageForRole(role); return; }
 
   // Asked from the server, not from the stored session: another admin may have reset it meanwhile.
   const { data: factors, error } = await supabase.auth.mfa.listFactors();
-  if (roleError || !roleRow || error) {
-    _ssEl('ss-loading').textContent = 'Die Seite konnte nicht geladen werden. Bitte prüfen Sie die Internetverbindung und laden Sie die Seite neu.';
-    return;
-  }
+  if (error) { showConnectionProblem(error); return; }
 
   _ssEl('ss-user').textContent = session.user.email;
 
@@ -143,6 +136,6 @@ async function leaveSecondStep() {
 }
 
 async function logoutFromSecondStep() {
-  await supabase.auth.signOut();
+  await signOutHere();
   window.location.href = 'login.html';
 }

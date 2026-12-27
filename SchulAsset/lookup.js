@@ -91,21 +91,19 @@ function errorText(error) {
 // ---- Page start, logout ----
 
 async function initLookup() {
-  const { data: { session } } = await supabase.auth.getSession();
+  const { session, role, error } = await currentLogin();
+  if (error)    { showConnectionProblem(error); return; }
   if (!session) { window.location.href = 'login.html'; return; }
 
-  const { data: roleRow } = await supabase
-    .from('user_roles').select('role').eq('user_id', session.user.id).single();
-
   // Only teachers (and admins, for testing) belong here; everybody else goes back to the login.
-  if (!roleRow || !['teacher', 'admin'].includes(roleRow.role)) {
-    await supabase.auth.signOut();
+  if (!['teacher', 'admin'].includes(role)) {
+    await signOutHere();
     window.location.href = 'login.html';
     return;
   }
 
   // First an own password (admins: also the code from the app), also when this address is opened directly.
-  const step = requiredStep(session, roleRow.role);
+  const step = requiredStep(session, role);
   if (step) {
     window.location.href = step;
     return;
@@ -119,7 +117,7 @@ async function initLookup() {
 }
 
 async function lookupLogout() {
-  await supabase.auth.signOut();
+  await signOutHere();
   window.location.href = 'login.html';
 }
 

@@ -13,29 +13,19 @@ const _pwEl = id => document.getElementById(id);
 // ---- Page start ----
 
 async function initPassword() {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) { window.location.href = 'login.html'; return; }
-
-  const { data: roleRow, error } = await supabase
-    .from('user_roles').select('role').eq('user_id', session.user.id).single();
-
-  if (error || !roleRow) {
-    _pwEl('pw-loading').textContent = 'Die Seite konnte nicht geladen werden. Bitte prüfen Sie die Internetverbindung und laden Sie die Seite neu.';
-    return;
-  }
-  if (roleRow.role !== 'admin' && roleRow.role !== 'teacher') {
-    window.location.href = pageForRole(roleRow.role);
+  const { session, role, error } = await currentLogin();
+  if (error)             { showConnectionProblem(error); return; }
+  if (!session || !role) { window.location.href = 'login.html'; return; }
+  if (role !== 'admin' && role !== 'teacher') {
+    window.location.href = pageForRole(role);
     return;
   }
 
   // Admins: a new password is confirmed with the code from the app. Asked from the server, because
   // the stored session may be old. With the password alone only a new admin without app stays here.
-  if (roleRow.role === 'admin') {
+  if (role === 'admin') {
     const { data: factors, error: factorError } = await supabase.auth.mfa.listFactors();
-    if (factorError) {
-      _pwEl('pw-loading').textContent = 'Die Seite konnte nicht geladen werden. Bitte prüfen Sie die Internetverbindung und laden Sie die Seite neu.';
-      return;
-    }
+    if (factorError) { showConnectionProblem(factorError); return; }
     _pwFactorId = currentFactorId(factors);
     if (sessionLevel(session) !== 'aal2' && (_pwFactorId || !mustChangePassword(session.user, 'admin'))) {
       window.location.href = 'second-step.html';
@@ -45,7 +35,7 @@ async function initPassword() {
   }
 
   _pwUser = session.user;
-  _pwRole = roleRow.role;
+  _pwRole = role;
 
   const forced = mustChangePassword(_pwUser, _pwRole);
   _pwEl('pw-user').textContent = _pwUser.email;
@@ -156,6 +146,6 @@ function cancelPassword() {
 }
 
 async function logoutFromPassword() {
-  await supabase.auth.signOut();
+  await signOutHere();
   window.location.href = 'login.html';
 }
