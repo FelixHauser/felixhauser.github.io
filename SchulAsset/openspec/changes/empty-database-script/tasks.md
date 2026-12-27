@@ -18,5 +18,5 @@
 
 ## 4. Finish
 
-- [ ] 4.1 Commit and push only after Marçal's OK
+- [x] 4.1 Commit and push only after Marçal's OK
 - [ ] 4.2 Live, before the test days: part 1, then part 2 with Marçal, step by step

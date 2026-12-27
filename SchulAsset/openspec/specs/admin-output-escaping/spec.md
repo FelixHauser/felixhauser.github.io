@@ -3,7 +3,6 @@
 ## Purpose
 
 Text from the database or from CSV files is HTML-escaped (`escapeHtml()` in `escape-html.js`) wherever the admin pages and the lookup page put it into HTML, so text typed by parents can never run as script.
-
 ## Requirements
 ### Requirement: One shared escaping function
 The project SHALL provide one function `escapeHtml(value)` that converts the characters `&`, `<`, `>`, `"` and `'` into HTML entities and returns an empty string for `null` and `undefined`. It SHALL be available on `admin.html` and `lookup.html`.
@@ -41,3 +40,11 @@ The rule "database text goes into HTML only through `escapeHtml()`" SHALL be wri
 #### Scenario: Pattern list
 - **WHEN** a developer reads `statusquo.md`
 - **THEN** the escaping rule is listed with the other patterns
+
+### Requirement: Protocol details in the portal are escaped
+Text from the database that the portal shows in the details of a protocol SHALL pass through `escapeHtml`.
+
+#### Scenario: Markup in the accessories
+- **WHEN** an admin types `<b>Hülle</b>` or a script as accessories or defects
+- **THEN** the family sees exactly this text, and nothing runs
+

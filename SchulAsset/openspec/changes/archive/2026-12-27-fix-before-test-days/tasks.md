@@ -15,4 +15,4 @@
 ## 3. Finish
 
 - [x] 3.1 New version number, section 5 and test M7 of the test plan, PDF built again
-- [ ] 3.2 Commit and push only after Marçal's OK; look at the live site
+- [x] 3.2 Commit and push only after Marçal's OK; look at the live site

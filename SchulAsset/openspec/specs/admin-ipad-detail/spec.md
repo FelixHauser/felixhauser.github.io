@@ -3,9 +3,7 @@
 ## Purpose
 
 The admin detail pages (iPad, pupil, staff) can be reloaded or opened by link and show the same item; the iPad detail view always shows the saved state after an action, however the action's dialog is closed; and a stale response never overwrites a newer one.
-
 ## Requirements
-
 ### Requirement: Detail pages survive a reload
 The address of an admin detail page SHALL contain the id of the item shown (`#ipad-detail/<id>`, `#pupil-detail/<id>`, `#staff-detail/<id>`), so that reloading the browser, opening a bookmark or following a pasted link shows the same item.
 
@@ -70,3 +68,23 @@ The "↻ Aktualisieren" button on the iPad detail page SHALL show the current st
 #### Scenario: Parent accepts the contract while the teacher has the page open
 - **WHEN** a parent accepts the Leihvertrag in the portal (in a separate browser session) while an admin has that iPad's detail page open, and the admin then clicks "↻ Aktualisieren"
 - **THEN** the page shows the accepted contract and the actions that depend on it (for example the Übergabeprotokoll action)
+
+### Requirement: An iPad changed meanwhile is not overwritten
+"Zuweisen", "Zuweisung aufheben" and "Status ändern" SHALL be saved only if the iPad still has the assigned person and the status shown on the page. Otherwise nothing SHALL be changed: no history entry, no change of the Leihvertrag or the portal password, no access card. A message SHALL say that somebody else changed the iPad, and the page SHALL show the current state.
+
+#### Scenario: Two admins assign the same iPad
+- **WHEN** two admins assign the same free iPad to different people at the same moment
+- **THEN** exactly one assignment is saved with one history entry and one access card, and the other admin gets the message
+
+#### Scenario: Old page takes back an iPad
+- **WHEN** an admin uses "Zuweisung aufheben" or "Status ändern" on a page that still shows the previous person
+- **THEN** the new person keeps the iPad, the Leihvertrag and the portal password
+
+#### Scenario: New person created in the dialog
+- **WHEN** the assignment is refused after a new person was typed in
+- **THEN** the message says that the person exists now and can be chosen from the list
+
+#### Scenario: Nobody else changed anything
+- **WHEN** the page is up to date
+- **THEN** all three actions work as before
+
