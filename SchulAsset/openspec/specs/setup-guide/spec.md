@@ -63,3 +63,10 @@ The guide SHALL link the file with the German text of the password e-mail, and i
 - **WHEN** the e-mail in the final test arrives in English
 - **THEN** the guide leads back to the step in which the text is entered
 
+### Requirement: Sign-in limit
+The guide SHALL name the Supabase setting that limits sign-ins per internet connection, the value for a school, the reason, and what to do when the limit is reached.
+
+#### Scenario: Several classes sign in
+- **WHEN** families see the message that too many people are signing in
+- **THEN** the troubleshooting part leads to the setting and its value
+

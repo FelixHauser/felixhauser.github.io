@@ -175,6 +175,7 @@ Alle Einstellungen liegen links unter **Authentication**. Speichern Sie auf jede
 | Sign In / Providers → Email | Email (Anbieter) | **an** |
 | Sign In / Providers → Email | Confirm email | **aus** |
 | Multi-Factor | TOTP (App Authenticator) | **an** |
+| Rate Limits | Rate limit for sign-ins (PKCE flow, passwords, ID token) and token refreshes | **600** (statt 150) |
 | URL Configuration | Site URL | `https://IHRE-ADRESSE/login.html` |
 | URL Configuration | Redirect URLs | `https://IHRE-ADRESSE/**` |
 
@@ -185,6 +186,7 @@ Alle Einstellungen liegen links unter **Authentication**. Speichern Sie auf jede
 - **Keine Registrierung:** Zugänge legen nur Admins an. Fremde sollen sich nicht selbst eintragen können.
 - **Confirm email aus:** Zugänge für iPads haben keine echte E-Mail-Adresse und könnten eine Bestätigung nie erhalten.
 - **TOTP an:** Admins melden sich mit Passwort und 6-stelligem Code an. Ohne Code gibt die Datenbank ihnen nichts heraus.
+- **Mehr Anmeldungen:** Supabase begrenzt die Anmeldungen pro Internetanschluss, und in der Schule teilen sich meist alle einen. 600 in 5 Minuten reichen für etwa vier Klassen pro Minute. Setzen Sie den Wert nicht viel höher, denn die Grenze bremst auch das Erraten von Passwörtern. Alle anderen Werte dieser Seite bleiben, wie sie sind.
 - **Adressen:** Ohne sie führt der Link aus „Passwort vergessen?“ ins Leere.
 
 *Prüfen:* Laden Sie die Seiten neu. Die Werte sind noch da.
@@ -586,6 +588,7 @@ Sonst: Führen Sie **TASK 2** aus [`supabase/operator-tasks.sql`](supabase/opera
 | TASK 1 zeigt `0` Admins | E-Mail-Adresse stimmt nicht mit dem Zugang überein | Nur die Anweisung `INSERT INTO public.user_roles …` mit der richtigen Adresse noch einmal ausführen. Die Schule ist schon angelegt. |
 | Anmeldeseite ohne Gestaltung oder ohne Funktion | Ordnerstruktur beim Hochladen verändert, oder ein Filter sperrt die CDN-Adressen | [2.3](#23-dateien-hochladen) und die Netzwerk-Tabelle in Teil 0 prüfen |
 | Anmeldung klappt nie, auch nicht mit richtigem Passwort | Adresse oder Schlüssel in `supabase-config.js` falsch, oder das Projekt ist pausiert | [2.1](#21-mit-dem-supabase-projekt-verbinden) prüfen, bei Supabase nach einer Pause sehen |
+| Anmeldeseite: „Zurzeit melden sich zu viele Personen gleichzeitig an“ | Grenze für Anmeldungen pro Internetanschluss erreicht | Kurz warten, Klassen nacheinander anmelden lassen, Rate Limits in [1.4](#14-anmeldung-einstellen) prüfen |
 | Nach einer Änderung erscheint noch die alte Website | Der Browser hat alte Dateien gespeichert. | Versionsnummer erhöhen ([5.1](#51-aktualisieren)), Seite mit Strg+Umschalt+R neu laden (Mac: Cmd+Umschalt+R) |
 | Code der Authenticator-App wird nicht angenommen | Uhrzeit des Handys falsch | Automatische Uhrzeit einschalten |
 | Systemprüfung: Funktion „nicht bereitgestellt, 404“ | Funktion fehlt oder heißt anders | [1.6](#16-edge-functions-bereitstellen), Namen genau vergleichen |

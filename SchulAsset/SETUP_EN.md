@@ -177,6 +177,7 @@ All settings are under **Authentication** on the left. Save on each page.
 | Sign In / Providers → Email | Email (provider) | **on** |
 | Sign In / Providers → Email | Confirm email | **off** |
 | Multi-Factor | TOTP (App Authenticator) | **on** |
+| Rate Limits | Rate limit for sign-ins (PKCE flow, passwords, ID token) and token refreshes | **600** (instead of 150) |
 | URL Configuration | Site URL | `https://YOUR-ADDRESS/login.html` |
 | URL Configuration | Redirect URLs | `https://YOUR-ADDRESS/**` |
 
@@ -187,6 +188,7 @@ All settings are under **Authentication** on the left. Save on each page.
 - **No sign-up:** only admins create logins. Strangers must not be able to register themselves.
 - **Confirm email off:** logins for iPads have no real e-mail address and could never receive a confirmation.
 - **TOTP on:** admins sign in with a password and a 6-digit code. Without the code, the database gives them nothing.
+- **More sign-ins:** Supabase limits sign-ins per internet connection, and at a school everybody usually shares one. 600 in 5 minutes is enough for about four classes per minute. Do not set it much higher, because the limit also slows down the guessing of passwords. All other values on this page stay as they are.
 - **Addresses:** without them, the link from "Passwort vergessen?" (forgotten password) leads nowhere.
 
 *Check:* Reload the pages. The values are still there.
@@ -588,6 +590,7 @@ Otherwise: run **TASK 2** from [`supabase/operator-tasks.sql`](supabase/operator
 | TASK 1 shows `0` admins | The e-mail address does not match the login | Run only the statement `INSERT INTO public.user_roles …` again with the right address. The school already exists. |
 | Sign-in page without design or not working | Folder structure changed during the upload, or a filter blocks the CDN addresses | Check [2.3](#23-upload-the-files) and the network table in part 0 |
 | Sign-in never works, even with the right password | Wrong address or key in `supabase-config.js`, or the project is paused | Check [2.1](#21-connect-it-to-the-supabase-project), look in Supabase whether the project is paused |
+| Sign-in page: "Zurzeit melden sich zu viele Personen gleichzeitig an" (too many people are signing in) | The limit for sign-ins per internet connection is reached | Wait a moment, let the classes sign in one after the other, check the Rate Limits in [1.4](#14-sign-in-settings) |
 | The old website still appears after a change | The browser has stored old files. | Increase the version number ([5.1](#51-update)), reload the page with Ctrl+Shift+R (Mac: Cmd+Shift+R) |
 | The code from the authenticator app is not accepted | The clock of the phone is wrong | Switch on automatic time |
 | System check: function "nicht bereitgestellt, 404" (not deployed) | The function is missing or has another name | [1.6](#16-deploy-the-edge-functions), compare the names exactly |
