@@ -39,5 +39,5 @@
 - [x] 7.1 Update `statusquo.md` and `TODO.md`
 - [x] 7.2 Run `./bump-version.sh`
 - [x] 7.3 Commit and push only after Marçal's OK
-- [ ] 7.4 Test on the live site with a test pupil (real database and access rules)
-- [ ] 7.5 Marçal tries it on a school iPad: scanner, signature with the finger, time needed
+- [x] 7.4 Test on the live site with a test pupil (real database and access rules)
+- [x] 7.5 Marçal tries it on a school iPad: scanner, signature with the finger, time needed
