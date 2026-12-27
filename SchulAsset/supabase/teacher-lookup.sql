@@ -11,6 +11,8 @@
 -- The `teacher` role has NO policy on any table. It can only call these two functions,
 -- which return one iPad at a time. Callers must be logged in as teacher or admin and not locked.
 -- Re-running this part is safe (CREATE OR REPLACE); it was re-run on 2026-11-16 to add the lock check.
+-- Both functions bypass the access rules, so they limit everything to the caller's school themselves
+-- (my_school() from schools.sql, which must be run first; OpenSpec change `separate-schools`).
 
 -- Step 1 of the lookup page: exact serial number → id, serial number, owner's name.
 CREATE OR REPLACE FUNCTION public.lookup_ipad(p_serial text)
@@ -44,6 +46,7 @@ BEGIN
     LEFT JOIN public.pupils p ON p.id = i.assigned_pupil_id
     LEFT JOIN public.staff  s ON s.id = i.assigned_staff_id
    WHERE upper(i.serial_number) = upper(trim(p_serial))
+     AND i.school_number = public.my_school()
    LIMIT 1;
 
   RETURN v_result;   -- null when no iPad has exactly this serial number
@@ -79,7 +82,8 @@ BEGIN
     RAISE EXCEPTION 'not allowed' USING ERRCODE = '42501';
   END IF;
 
-  SELECT * INTO v_ipad FROM public.ipads WHERE id = p_ipad_id;
+  SELECT * INTO v_ipad FROM public.ipads
+   WHERE id = p_ipad_id AND school_number = public.my_school();
   IF NOT FOUND THEN
     RETURN NULL;
   END IF;
@@ -87,7 +91,7 @@ BEGIN
   -- Current Leihvertrag acceptance (not invalidated), newest first.
   SELECT * INTO v_terms
     FROM public.terms_acceptance
-   WHERE ipad_id = p_ipad_id AND invalidated_at IS NULL
+   WHERE ipad_id = p_ipad_id AND invalidated_at IS NULL AND school_number = v_ipad.school_number
    ORDER BY accepted_at DESC
    LIMIT 1;
   v_has_terms := FOUND;
@@ -139,7 +143,7 @@ BEGIN
                                 'maengel', u.maengel, 'notes', u.notes,
                                 'created_at', u.created_at, 'accepted_at', u.accepted_at)
         FROM public.uebergabeprotokoll u
-       WHERE u.ipad_id = p_ipad_id
+       WHERE u.ipad_id = p_ipad_id AND u.school_number = v_ipad.school_number
          AND u.created_at >= COALESCE(v_ipad.assigned_date, '1970-01-01')
        ORDER BY u.created_at DESC
        LIMIT 1
@@ -151,7 +155,7 @@ BEGIN
                'assigned_to', h.assigned_to, 'changed_by', h.changed_by,
                'changed_at', h.changed_at, 'notes', h.notes)
              ORDER BY h.changed_at DESC)
-        FROM public.ipad_history h WHERE h.ipad_id = p_ipad_id
+        FROM public.ipad_history h WHERE h.ipad_id = p_ipad_id AND h.school_number = v_ipad.school_number
     ), '[]'::jsonb),
 
     'schaden', COALESCE((
@@ -161,7 +165,7 @@ BEGIN
                'datum_eingetreten', sm.datum_eingetreten, 'datum_entdeckt', sm.datum_entdeckt,
                'perpetrator', sm.perpetrator, 'resolved_at', sm.resolved_at)
              ORDER BY sm.filed_at DESC)
-        FROM public.schadenmeldung sm WHERE sm.ipad_id = p_ipad_id
+        FROM public.schadenmeldung sm WHERE sm.ipad_id = p_ipad_id AND sm.school_number = v_ipad.school_number
     ), '[]'::jsonb)
   ) INTO v_result;
 

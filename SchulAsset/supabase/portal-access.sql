@@ -342,7 +342,7 @@ SELECT 'family rules', CASE WHEN count(*) = 12 AND bool_and(COALESCE(qual, with_
 UNION ALL
 SELECT 'no other new rules', CASE WHEN count(*) = 0 THEN 'OK' ELSE 'WRONG: ' || string_agg(policyname, ', ') END
   FROM pg_policies WHERE schemaname = 'public' AND policyname NOT LIKE 'student_%'
-   AND COALESCE(qual, with_check) NOT LIKE '%admin%' AND policyname NOT IN ('Users can read their own role', 'read_published_contracts')
+   AND COALESCE(qual, with_check) NOT LIKE '%admin%' AND policyname NOT IN ('Users can read their own role', 'read_published_contracts', 'own_school', 'read_own_school')
 UNION ALL
 SELECT 'unused rights withdrawn', CASE WHEN count(*) = 0 THEN 'OK' ELSE 'WRONG: ' || count(*) END
   FROM information_schema.role_table_grants

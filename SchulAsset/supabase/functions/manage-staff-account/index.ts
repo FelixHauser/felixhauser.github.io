@@ -11,6 +11,8 @@
 //                            one result per id, HTTP 200 even when single entries fail.
 //
 // Rules:
+//   - Only logins of the calling admin's school (OpenSpec change `separate-schools`). A login of another
+//     school is answered like one that does not exist, and "last active admin" counts per school.
 //   - Only logins with a user_roles row of role 'teacher' or 'admin' are touched. Addresses ending
 //     in @schulasset.local (iPad portal logins) are always refused.
 //   - lock = Supabase Auth ban (reversible, stored by Supabase); unlock removes the ban.
@@ -76,13 +78,15 @@ function isLocked(user: any): boolean {
   return !!user?.banned_until && new Date(user.banned_until).getTime() > Date.now()
 }
 
-// All user_roles rows of teachers and admins (paged, so more than 1000 rows would still work).
+// All user_roles rows of the teachers and admins of one school
+// (paged, so more than 1000 rows would still work).
 // deno-lint-ignore no-explicit-any
-async function loadRoleRows(adminClient: any): Promise<{ user_id: string; role: Role }[]> {
+async function loadRoleRows(adminClient: any, school: number): Promise<{ user_id: string; role: Role }[]> {
   const rows: { user_id: string; role: Role }[] = []
   for (let from = 0; ; from += 1000) {
     const { data, error } = await adminClient
       .from('user_roles').select('user_id, role').in('role', ['teacher', 'admin'])
+      .eq('school_number', school)
       .order('user_id').range(from, from + 999)
     if (error) throw new Error('Rollen konnten nicht gelesen werden: ' + error.message)
     rows.push(...data)
@@ -91,12 +95,12 @@ async function loadRoleRows(adminClient: any): Promise<{ user_id: string; role: 
   return rows
 }
 
-// List: teacher and admin logins only (never the iPad portal logins).
+// List: teacher and admin logins of one school only (never the iPad portal logins).
 // With `onlyIds` only those logins are read (one lookup each): much faster than paging through
 // every Auth user, which also includes all iPad portal logins.
 // deno-lint-ignore no-explicit-any
-async function listLogins(adminClient: any, onlyIds: string[] | null) {
-  const roleRows = (await loadRoleRows(adminClient)).filter(r => !onlyIds || onlyIds.includes(r.user_id))
+async function listLogins(adminClient: any, school: number, onlyIds: string[] | null) {
+  const roleRows = (await loadRoleRows(adminClient, school)).filter(r => !onlyIds || onlyIds.includes(r.user_id))
   const roleById = new Map(roleRows.map(r => [r.user_id, r.role]))
 
   const logins = []
@@ -132,10 +136,10 @@ async function listLogins(adminClient: any, onlyIds: string[] | null) {
   return logins
 }
 
-// Ids of the admins that are currently not locked (needed for the "last admin" rule).
+// Ids of the admins of one school that are currently not locked (needed for the "last admin" rule).
 // deno-lint-ignore no-explicit-any
-async function activeAdminIds(adminClient: any): Promise<Set<string>> {
-  const adminIds = (await loadRoleRows(adminClient)).filter(r => r.role === 'admin').map(r => r.user_id)
+async function activeAdminIds(adminClient: any, school: number): Promise<Set<string>> {
+  const adminIds = (await loadRoleRows(adminClient, school)).filter(r => r.role === 'admin').map(r => r.user_id)
   const active = new Set<string>()
   for (const id of adminIds) {
     const { data } = await adminClient.auth.admin.getUserById(id)
@@ -147,15 +151,16 @@ async function activeAdminIds(adminClient: any): Promise<Set<string>> {
 // Does ONE action for ONE login. Never throws for expected problems: they come back as { error }.
 async function actOne(
   // deno-lint-ignore no-explicit-any
-  adminClient: any, action: string, userId: string, callerId: string, activeAdmins: Set<string>,
+  adminClient: any, school: number, action: string, userId: string, callerId: string, activeAdmins: Set<string>,
 ): Promise<Result> {
   const fail = (error: string): Result => ({ user_id: userId, error })
 
   if (typeof userId !== 'string' || !UUID_RE.test(userId)) return fail('Ungültige Kennung')
 
-  // Scope: only teacher and admin logins, never portal logins.
+  // Scope: only teacher and admin logins of the caller's school, never portal logins. A login of
+  // another school gets the same answer as one that does not exist.
   const { data: roleRow, error: roleError } = await adminClient
-    .from('user_roles').select('role').eq('user_id', userId).maybeSingle()
+    .from('user_roles').select('role').eq('user_id', userId).eq('school_number', school).maybeSingle()
   if (roleError) return fail('Rolle konnte nicht gelesen werden: ' + roleError.message)
   if (!roleRow || (roleRow.role !== 'teacher' && roleRow.role !== 'admin')) {
     return fail('Kein Lehrkraft- oder Admin-Zugang')
@@ -168,7 +173,7 @@ async function actOne(
   const removing = action === 'lock' || action === 'delete'
   if (removing && userId === callerId) return fail('Der eigene Zugang kann nicht gesperrt oder gelöscht werden')
 
-  // Never leave the system without an active admin (also counts the other entries of this call).
+  // Never leave the school without an active admin (also counts the other entries of this call).
   const removesActiveAdmin = removing && roleRow.role === 'admin' && activeAdmins.has(userId)
   if (removesActiveAdmin && activeAdmins.size <= 1) {
     return fail('Der letzte aktive Admin kann nicht gesperrt oder gelöscht werden')
@@ -234,7 +239,7 @@ Deno.serve(async (req) => {
       return json({ error: 'Unauthorized' }, 401)
     }
     const { data: roleRow } = await callerClient
-      .from('user_roles').select('role').eq('user_id', user.id).single()
+      .from('user_roles').select('role, school_number').eq('user_id', user.id).single()
     if (!roleRow || roleRow.role !== 'admin') {
       return json({ error: 'Forbidden' }, 403)
     }
@@ -253,7 +258,7 @@ Deno.serve(async (req) => {
           || !only.every((id: unknown) => typeof id === 'string' && UUID_RE.test(id)))) {
         return json({ error: `user_ids must contain 1 to ${MAX_ENTRIES} valid ids` }, 400)
       }
-      return json({ logins: await listLogins(adminClient, only ?? null) })
+      return json({ logins: await listLogins(adminClient, roleRow.school_number, only ?? null) })
     }
 
     if (!['lock', 'unlock', 'delete', 'reset_password'].includes(action)) {
@@ -265,12 +270,12 @@ Deno.serve(async (req) => {
     }
 
     // Counted once per call; actOne keeps it up to date as entries are processed.
-    const activeAdmins = await activeAdminIds(adminClient)
+    const activeAdmins = await activeAdminIds(adminClient, roleRow.school_number)
 
     // One after the other: simple, and a batch of 50 takes only a few seconds.
     const results: Result[] = []
     for (const id of ids) {
-      results.push(await actOne(adminClient, action, id, user.id, activeAdmins))
+      results.push(await actOne(adminClient, roleRow.school_number, action, id, user.id, activeAdmins))
     }
 
     return json({ results })

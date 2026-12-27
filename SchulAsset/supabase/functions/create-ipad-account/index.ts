@@ -101,7 +101,19 @@ Deno.serve(async (req) => {
       return json({ error: 'Missing serial_number' }, 400)
     }
 
-    const email    = `${String(serial_number).toUpperCase()}@schulasset.local`
+    // Only for an iPad of the caller's school. This function bypasses the access rules, so without
+    // this check an admin could set the password of another school's family. lookup_ipad runs with
+    // the caller's own token and finds only iPads of the own school.
+    const { data: ipad, error: lookupError } = await callerClient
+      .rpc('lookup_ipad', { p_serial: String(serial_number) })
+    if (lookupError) {
+      return json({ error: 'iPad could not be checked: ' + lookupError.message }, 500)
+    }
+    if (!ipad) {
+      return json({ error: 'iPad not found' }, 404)
+    }
+
+    const email    = `${String(ipad.serial_number).toUpperCase()}@schulasset.local`
     const password = generatePassword()
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey)
@@ -135,6 +147,7 @@ Deno.serve(async (req) => {
     }
 
     // Always upsert user_roles — whether the account is new or existing.
+    // The database enters the school of the iPad (trigger school_fill in schools.sql).
     const { error: roleError } = await adminClient
       .from('user_roles')
       .upsert({ user_id: userId, role: 'student' }, { onConflict: 'user_id' })

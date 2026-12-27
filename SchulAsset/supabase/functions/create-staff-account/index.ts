@@ -64,9 +64,10 @@ function isEmailExistsError(err: { code?: string; status?: number; message?: str
 type Entry = { email?: unknown; role?: unknown; staff_id?: unknown }
 type Result = { email: string; password: string } | { email: string; error: string }
 
-// Creates ONE login. Never throws for expected problems: they come back as { email, error }.
+// Creates ONE login for the school of the calling admin.
+// Never throws for expected problems: they come back as { email, error }.
 // deno-lint-ignore no-explicit-any
-async function createOne(adminClient: any, entry: Entry): Promise<Result> {
+async function createOne(adminClient: any, entry: Entry, school: number): Promise<Result> {
   const email   = String(entry?.email ?? '').trim().toLowerCase()
   const role    = entry?.role
   const staffId = entry?.staff_id ?? null
@@ -79,7 +80,7 @@ async function createOne(adminClient: any, entry: Entry): Promise<Result> {
   if (staffId !== null) {
     if (role !== 'teacher') return fail('Eine Lehrkraft kann nur den Zugang „teacher“ erhalten')
     const { data: staff, error } = await adminClient
-      .from('staff').select('id, user_id').eq('id', staffId).maybeSingle()
+      .from('staff').select('id, user_id').eq('id', staffId).eq('school_number', school).maybeSingle()
     if (error)           return fail('Lehrkraft konnte nicht gelesen werden: ' + error.message)
     if (!staff)          return fail('Lehrkraft nicht gefunden')
     if (staff.user_id)   return fail('Diese Lehrkraft hat bereits einen Zugang')
@@ -105,7 +106,7 @@ async function createOne(adminClient: any, entry: Entry): Promise<Result> {
   }
 
   const { error: roleError } = await adminClient
-    .from('user_roles').upsert({ user_id: userId, role }, { onConflict: 'user_id' })
+    .from('user_roles').upsert({ user_id: userId, role, school_number: school }, { onConflict: 'user_id' })
   if (roleError) return rollback('Rolle konnte nicht gespeichert werden: ' + roleError.message)
 
   if (staffId !== null) {
@@ -141,7 +142,7 @@ Deno.serve(async (req) => {
       return json({ error: 'Unauthorized' }, 401)
     }
     const { data: roleRow } = await callerClient
-      .from('user_roles').select('role').eq('user_id', user.id).single()
+      .from('user_roles').select('role, school_number').eq('user_id', user.id).single()
     if (!roleRow || roleRow.role !== 'admin') {
       return json({ error: 'Forbidden' }, 403)
     }
@@ -161,7 +162,7 @@ Deno.serve(async (req) => {
     // One after the other: simple, and a batch of 25 takes only a few seconds.
     const results: Result[] = []
     for (const entry of accounts) {
-      results.push(await createOne(adminClient, entry))
+      results.push(await createOne(adminClient, entry, roleRow.school_number))
     }
 
     return json({ results })

@@ -265,3 +265,21 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 **Rollback:** the function without the version check is at the end of the second file. The table can stay. The pages before this change need the folder `leihvertrag/` from the git history.
 
 **Emergency only:** to correct a published version by hand, the trigger has to be switched off in the SQL Editor (command in the first file). Never do this once a family has signed the version.
+
+## 2026-12-27 — every row and login belongs to one school
+
+**Why:** OpenSpec change `separate-schools`. Other schools of the Stadt Marl may use the same database later. With one school nothing changes for anybody.
+
+**SQL (in this order):**
+1. `supabase/schools.sql` (whole file) — table `schools` (188876 Martin-Luther-King-Schule Marl), column `school_number` in all 11 tables, rule `own_school` (in addition to the existing rules), triggers `school_fill` (enters the school by itself) and `school_same` (no assignment across schools); Kürzel and contract versions unique per school. Check: six lines "OK" (seen by Marçal).
+2. `supabase/teacher-lookup.sql` (PART 1) — both lookup functions limited to the own school. Check: two lines "OK" (seen by Marçal).
+
+**Edge Functions (deployed by Marçal):** `create-ipad-account`, `create-staff-account`, `manage-staff-account` check the caller's school.
+
+**Tested (2026-12-27):** locally with the real structure (`supabase/read-structure.sql` shows it), and 134 checks on the live site with one school and with a made-up second one (999999), which was removed again.
+
+**Adding a school:** PART 4 of `schools.sql`. Before the first further school joins, the data protection officer has to agree.
+
+**New tables or functions:** a new table needs the column, the triggers and the rule `own_school`; a new `SECURITY DEFINER` function or Edge Function has to check the school itself. The check (PART 2 of `schools.sql`) reports what is missing.
+
+**Rollback:** PART 3 of `schools.sql`, only while there is one school.

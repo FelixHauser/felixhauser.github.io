@@ -8,6 +8,8 @@
 
 BEGIN;
 
+-- Since schools.sql (OpenSpec change `separate-schools`) each school has its own versions: that file adds
+-- the column school_number. Running this file again afterwards keeps it.
 -- One row per version. Without published_at it is the draft (at most one). The current version is
 -- the one published last. The PDF is stored as base64 text, once per version (about 170 KB).
 -- signature_pos / guardian_pos: places on the LAST page of the PDF in points (1/72 inch) from the
@@ -83,12 +85,12 @@ COMMIT;
 NOTIFY pgrst, 'reload schema';   -- lets the API know the new table
 
 -- Check (reads only). Every line must say OK.
-SELECT 'table and columns' AS "check", CASE WHEN count(*) = 10 THEN 'OK' ELSE 'WRONG: ' || count(*) END AS result
+SELECT 'table and columns' AS "check", CASE WHEN count(*) >= 10 THEN 'OK' ELSE 'WRONG: ' || count(*) END AS result
   FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'contract_versions'
 UNION ALL
 SELECT 'access rules', CASE WHEN count(*) = 2 AND (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.contract_versions'::regclass)
                             THEN 'OK' ELSE 'WRONG' END
-  FROM pg_policies WHERE schemaname = 'public' AND tablename = 'contract_versions'
+  FROM pg_policies WHERE schemaname = 'public' AND tablename = 'contract_versions' AND policyname <> 'own_school'
 UNION ALL
 SELECT 'protection of published versions', CASE WHEN count(*) = 1 THEN 'OK' ELSE 'WRONG' END
   FROM pg_trigger WHERE tgname = 'guard_contract_version' AND tgenabled = 'O'
