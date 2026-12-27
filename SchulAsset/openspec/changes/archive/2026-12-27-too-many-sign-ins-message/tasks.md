@@ -13,4 +13,4 @@
 
 - [x] 3.1 New version number (`./bump-version.sh`)
 - [x] 3.2 Update section 5 and test M3 of the test plan and build its PDF again
-- [ ] 3.3 Commit and push only after Marçal's OK; look at the live site
+- [x] 3.3 Commit and push only after Marçal's OK; look at the live site
