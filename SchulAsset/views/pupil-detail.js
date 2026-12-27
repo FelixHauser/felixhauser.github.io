@@ -31,12 +31,8 @@ async function renderPupilDetail() {
   document.getElementById('pupil-detail-title').textContent =
     `${pupil.first_name} ${pupil.last_name}`;
 
-  const [{ data: ipad }, { data: history }] = await Promise.all([
-    supabase
-      .from('ipads')
-      .select('id, serial_number, ipad_type, storage_capacity, status')
-      .eq('assigned_pupil_id', id)
-      .maybeSingle(),
+  const [ipads, { data: history }] = await Promise.all([
+    loadCurrentIpads('pupil', id),
     supabase
       .from('ipad_history')
       .select('id, event_type, changed_at, assigned_to, changed_by, notes, ipad:ipad_id (id, serial_number)')
@@ -44,27 +40,10 @@ async function renderPupilDetail() {
       .order('changed_at', { ascending: false }),
   ]);
 
-  _renderPupilBody(pupil, ipad, history || []);
+  _renderPupilBody(pupil, ipads, history || []);
 }
 
-function _renderPupilBody(pupil, ipad, history) {
-  const ipadHtml = ipad ? `
-    <div class="detail-card">
-      <div class="detail-field">
-        <span class="detail-key">Seriennummer</span>
-        <button class="btn-link mono" onclick="showIpadDetail('${ipad.id}')">${escapeHtml(ipad.serial_number)}</button>
-      </div>
-      <div class="detail-field">
-        <span class="detail-key">Status</span>
-        <span>${statusBadge(ipad.status)}</span>
-      </div>
-      <div class="detail-field">
-        <span class="detail-key">Typ / Speicher</span>
-        <span>${escapeHtml(TYPE_LABEL[ipad.ipad_type] ?? ipad.ipad_type)} · ${escapeHtml(ipad.storage_capacity ?? '—')}</span>
-      </div>
-    </div>
-  ` : '<p class="empty-msg">Kein iPad zugewiesen.</p>';
-
+function _renderPupilBody(pupil, ipads, history) {
   const historyRows = history.map(h => `
     <tr onclick="showIpadDetail('${h.ipad?.id}')">
       <td class="mono">${escapeHtml(h.ipad?.serial_number || '—')}</td>
@@ -88,7 +67,7 @@ function _renderPupilBody(pupil, ipad, history) {
   document.getElementById('pupil-detail-body').innerHTML = `
     ${_pupilInfoCard(pupil)}
     <h3 class="section-title" style="margin:1.25rem 0 0.75rem">Aktuelles iPad</h3>
-    ${ipadHtml}
+    ${currentIpadsHtml(ipads)}
     <h3 class="section-title" style="margin:1.25rem 0 0.75rem">iPad-Verlauf</h3>
     ${historyHtml}
   `;

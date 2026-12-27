@@ -845,8 +845,18 @@ body {
 }
 
 .v2-protocol-details .info-row {
+  flex-direction: column;     /* the text below its label: the full width also on narrow phones */
+  align-items: flex-start;
+  gap: 0.15rem;
   border-bottom: 1px solid rgba(0,0,0,0.06);
-  padding: 0.35rem 0;
+  padding: 0.45rem 0.7rem;
+}
+
+.v2-protocol-details .info-key,
+.v2-protocol-details .info-value {
+  text-align: left;
+  hyphens: auto;
+  overflow-wrap: anywhere;    /* also breaks a very long word */
 }
 
 .v2-protocol-details .info-row:last-child {

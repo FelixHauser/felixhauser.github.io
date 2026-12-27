@@ -17,13 +17,9 @@ async function renderStaffDetail() {
     <div id="staff-detail-body"><p class="loading-msg">Wird geladen…</p></div>
   `;
 
-  const [{ data: staff, error }, { data: ipad }] = await Promise.all([
+  const [{ data: staff, error }, ipads] = await Promise.all([
     supabase.from('staff').select('*').eq('id', id).single(),
-    supabase
-      .from('ipads')
-      .select('id, serial_number, ipad_type, storage_capacity, status')
-      .eq('assigned_staff_id', id)
-      .maybeSingle(),
+    loadCurrentIpads('staff', id),
   ]);
 
   if (error || !staff) {
@@ -44,31 +40,14 @@ async function renderStaffDetail() {
     catch (e) { _staffLoginError = e.message; }
   }
 
-  _renderStaffBody(staff, ipad);
+  _renderStaffBody(staff, ipads);
 }
 
-function _renderStaffBody(staff, ipad) {
-  const ipadHtml = ipad ? `
-    <div class="detail-card">
-      <div class="detail-field">
-        <span class="detail-key">Seriennummer</span>
-        <button class="btn-link mono" onclick="showIpadDetail('${ipad.id}')">${escapeHtml(ipad.serial_number)}</button>
-      </div>
-      <div class="detail-field">
-        <span class="detail-key">Status</span>
-        <span>${statusBadge(ipad.status)}</span>
-      </div>
-      <div class="detail-field">
-        <span class="detail-key">Typ / Speicher</span>
-        <span>${escapeHtml(TYPE_LABEL[ipad.ipad_type] ?? ipad.ipad_type)} · ${escapeHtml(ipad.storage_capacity ?? '—')}</span>
-      </div>
-    </div>
-  ` : '<p class="empty-msg">Kein iPad zugewiesen.</p>';
-
+function _renderStaffBody(staff, ipads) {
   document.getElementById('staff-detail-body').innerHTML = `
     ${_staffInfoCard(staff)}
     <h3 class="section-title" style="margin:1.25rem 0 0.75rem">Aktuelles iPad</h3>
-    ${ipadHtml}
+    ${currentIpadsHtml(ipads)}
   `;
 }
 

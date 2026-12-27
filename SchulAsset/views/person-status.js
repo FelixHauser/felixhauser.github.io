@@ -1,4 +1,4 @@
-// Active / not active status of pupils and staff — shared by the detail pages.
+// Active / not active status of pupils and staff, and their current iPads — shared by the detail pages.
 //
 // A person is "active" (still at the school) or "not active" (left). Not active people
 // carry the date since when (`inactive_since`) — the start of the idle period for the later
@@ -35,6 +35,36 @@ async function findAssignedIpads(kind, personId) {
     .eq(PERSON_KINDS[kind].ipadColumn, personId);
   if (error) throw error;
   return data.map(r => r.serial_number);
+}
+
+// All iPads the person has at the moment: a request for the detail pages. Usually one, but two are possible.
+function loadCurrentIpads(kind, personId) {
+  return supabase
+    .from('ipads')
+    .select('id, serial_number, ipad_type, storage_capacity, status')
+    .eq(PERSON_KINDS[kind].ipadColumn, personId)
+    .order('serial_number');
+}
+
+// HTML for them: one card per iPad. `result` is the answer of loadCurrentIpads().
+function currentIpadsHtml({ data, error }) {
+  if (error) return '<p class="error-inline">Die iPads konnten nicht geladen werden.</p>';
+  if (!data.length) return '<p class="empty-msg">Kein iPad zugewiesen.</p>';
+  return data.map(ipad => `
+    <div class="detail-card">
+      <div class="detail-field">
+        <span class="detail-key">Seriennummer</span>
+        <button class="btn-link mono" onclick="showIpadDetail('${ipad.id}')">${escapeHtml(ipad.serial_number)}</button>
+      </div>
+      <div class="detail-field">
+        <span class="detail-key">Status</span>
+        <span>${statusBadge(ipad.status)}</span>
+      </div>
+      <div class="detail-field">
+        <span class="detail-key">Typ / Speicher</span>
+        <span>${escapeHtml(TYPE_LABEL[ipad.ipad_type] ?? ipad.ipad_type)} · ${escapeHtml(ipad.storage_capacity ?? '—')}</span>
+      </div>
+    </div>`).join('');
 }
 
 // The message shown when an iPad is still assigned.

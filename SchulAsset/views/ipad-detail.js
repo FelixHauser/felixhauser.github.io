@@ -615,6 +615,25 @@ function _toggleRow(selectId, showValue, rowId, showValue2) {
   if (row) row.hidden = (val !== showValue && val !== showValue2);
 }
 
+// Saves a change of the iPad only if it still has the person and the status shown on this page.
+// The condition is part of the UPDATE, so of two admins at the same moment exactly one succeeds.
+async function _updateIpadIfUnchanged(ipad, update) {
+  let query = supabase.from('ipads').update(update).eq('id', ipad.id).eq('status', ipad.status);
+  for (const column of ['assigned_pupil_id', 'assigned_staff_id']) {
+    query = ipad[column] ? query.eq(column, ipad[column]) : query.is(column, null);
+  }
+  const { data, error } = await query.select('id');
+  return { error, changedMeanwhile: !error && data.length === 0 };
+}
+
+// Somebody else was faster: nothing was saved. Shows the current state and says so.
+async function _reportChangedMeanwhile(extra = '') {
+  closeAdminModal();
+  await renderIpadDetail();
+  alert('Dieses iPad wurde inzwischen von jemand anderem geändert. Es wurde nichts gespeichert. '
+      + 'Die Seite zeigt jetzt den aktuellen Stand.' + extra);
+}
+
 async function submitAssign() {
   const type  = document.getElementById('md-type')?.value;
   const isNew = !document.getElementById('md-new-section')?.hidden;
@@ -654,8 +673,14 @@ async function submitAssign() {
     ? { assigned_pupil_id: personId, assigned_staff_id: null, assigned_date: now, status: 'terms_pending' }
     : { assigned_staff_id: personId, assigned_pupil_id: null, assigned_date: now, status: 'in_use' };
 
-  const { error } = await supabase.from('ipads').update(update).eq('id', ipad.id);
+  const { error, changedMeanwhile } = await _updateIpadIfUnchanged(ipad, update);
   if (error) { _setBusy(false, 'Zuweisen'); _modalError('Fehler: ' + error.message); return; }
+  if (changedMeanwhile) {
+    // A person typed in here is already saved: say so, so that nobody is created twice.
+    await _reportChangedMeanwhile(isNew
+      ? `\n\n${personName} ist jetzt angelegt und kann aus der Liste gewählt werden.` : '');
+    return;
+  }
 
   const steps = await Promise.all([
     _invalidateTerms('terms_assign', ipad.id, now),
@@ -758,10 +783,10 @@ async function submitRemoveOwner() {
   const adminName = _adminName();
   const prevName  = assignedName(ipad);
 
-  const { error } = await supabase.from('ipads')
-    .update({ assigned_pupil_id: null, assigned_staff_id: null, assigned_date: null, status: 'available' })
-    .eq('id', ipad.id);
+  const { error, changedMeanwhile } = await _updateIpadIfUnchanged(ipad,
+    { assigned_pupil_id: null, assigned_staff_id: null, assigned_date: null, status: 'available' });
   if (error) { _setBusy(false, 'Zuweisung aufheben'); _modalError('Fehler: ' + error.message); return; }
+  if (changedMeanwhile) { await _reportChangedMeanwhile(); return; }
 
   const steps = await Promise.all([
     _invalidateTerms('terms_remove', ipad.id, now),
@@ -1008,8 +1033,9 @@ async function submitStatusChange() {
     ? { status: newStatus, assigned_pupil_id: null, assigned_staff_id: null }
     : { status: newStatus };
 
-  const { error } = await supabase.from('ipads').update(update).eq('id', ipad.id);
+  const { error, changedMeanwhile } = await _updateIpadIfUnchanged(ipad, update);
   if (error) { _setBusy(false, 'Speichern'); _modalError('Fehler: ' + error.message); return; }
+  if (changedMeanwhile) { await _reportChangedMeanwhile(); return; }
 
   let statusNote = `Status: "${STATUS_CONFIG[ipad.status]?.label}" → "${STATUS_CONFIG[newStatus]?.label}"`;
   if (newStatus === 'eigenreparatur') {

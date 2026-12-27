@@ -163,11 +163,11 @@ function _protocolDetails(record, type) {
   rows.push(`
     <div class="info-row" style="font-size:0.82rem">
       <span class="info-key">${t('portal.protocol.issuedBy')}</span>
-      <span class="info-value">${record.kurzel || '—'}</span>
+      <span class="info-value">${escapeHtml(record.kurzel || '—')}</span>
     </div>
     <div class="info-row" style="font-size:0.82rem">
       <span class="info-key">${t('portal.protocol.condition')}</span>
-      <span class="info-value">${_conditionLabel(record.condition)}</span>
+      <span class="info-value">${escapeHtml(_conditionLabel(record.condition))}</span>
     </div>
   `);
 
@@ -175,7 +175,7 @@ function _protocolDetails(record, type) {
     rows.push(`
       <div class="info-row" style="font-size:0.82rem">
         <span class="info-key">${t('portal.protocol.defects')}</span>
-        <span class="info-value">${record.maengel}</span>
+        <span class="info-value">${escapeHtml(record.maengel)}</span>
       </div>
     `);
   }
@@ -184,7 +184,7 @@ function _protocolDetails(record, type) {
     rows.push(`
       <div class="info-row" style="font-size:0.82rem">
         <span class="info-key">${t('portal.protocol.defectDesc')}</span>
-        <span class="info-value">${record.defekt_beschreibung}</span>
+        <span class="info-value">${escapeHtml(record.defekt_beschreibung)}</span>
       </div>
     `);
   }
@@ -212,7 +212,7 @@ function _protocolDetails(record, type) {
     rows.push(`
       <div class="info-row" style="font-size:0.82rem">
         <span class="info-key">${t('portal.protocol.accessories')}</span>
-        <span class="info-value">${record.notes}</span>
+        <span class="info-value">${escapeHtml(record.notes)}</span>
       </div>
     `);
   }
