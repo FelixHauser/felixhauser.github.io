@@ -2,52 +2,63 @@
 
 ## Purpose
 
-The school name, Schulträger and logo come from one config file in the project folder, with safe defaults, instead of hardcoded text. They are not stored in the database and not editable in the browser.
+Each school sets its names, address, Schulträger, logo and legal texts itself in the admin area. They are stored once per school in the database; only the logo of the landing page is a file.
 ## Requirements
-### Requirement: School identity in a config file
-The app SHALL read the school name (short and long form), the Schulträger and the path of the school logo from one config file in the project folder, `school-config.js`. The file SHALL contain a comment explaining what the installing school has to change. Nothing of this SHALL be stored in the database.
+### Requirement: School identity in the database
+Short name, long name, address, Schulträger, logo, privacy text and Impressum SHALL be stored once per school in the database. After signing in, the portal, the lookup page, the admin area and the printed access card SHALL show those of the own school. No page or script SHALL contain the name of a particular school outside the general legal texts.
 
-#### Scenario: Defaults
-- **WHEN** the config file holds the current values
-- **THEN** all pages look exactly as before the change
+#### Scenario: Two schools
+- **WHEN** families of two schools sign in on the same website
+- **THEN** each sees the logo of its own school
 
-#### Scenario: Changing the logo
-- **WHEN** the developer replaces the logo file (or changes its path in the config) and reloads
-- **THEN** the new logo is shown where the old one was
+#### Scenario: No logo or no answer
+- **WHEN** a school has no logo, or its data cannot be read
+- **THEN** the page works and shows the logo of the landing page
 
-### Requirement: Where the config is used
-The configured logo SHALL be shown on the login page, the portal header, the teacher lookup page and the printed access card. The configured long name SHALL be used in their image descriptions and the heading of the printed access card; the configured short name SHALL be used in the `school_name` field of the Leihvertrag PDF. The legal pages SHALL keep their static logo and text.
+### Requirement: Admins edit their school in the app
+The page "Schule" SHALL let an admin change all these values, upload a logo and preview the texts. Text SHALL be shown as text, never as HTML. Without an own logo, this page and the panel SHALL say so instead of showing the logo of the landing page.
 
-#### Scenario: New name
-- **WHEN** the name in the config is changed
-- **THEN** the printed card heading shows the long name and a newly generated Leihvertrag PDF has it in its school name field
+#### Scenario: New address
+- **WHEN** an admin saves a new address
+- **THEN** it is stored with the admin's login and the time, and the next printed access card shows it
 
-#### Scenario: Legal pages
-- **WHEN** the config is changed
-- **THEN** Datenschutz and Impressum are unchanged
+#### Scenario: Logo
+- **WHEN** an admin chooses a large PNG or JPEG
+- **THEN** it is scaled down, shown as a preview and used after saving
 
-### Requirement: Safe fallback
-If the config file is missing, broken or incomplete, every page SHALL still work and show the built-in defaults ("Martin Luther King Schule", "Stadt Marl", `school_logo.png`). Configured text SHALL be inserted as text, never as HTML.
+#### Scenario: Unsuitable file
+- **WHEN** the file is not a PNG or JPEG
+- **THEN** a message says so and nothing is saved
 
-#### Scenario: Config missing
-- **WHEN** `school-config.js` cannot be loaded
-- **THEN** the login page works and shows the default logo and name
-
-#### Scenario: Markup in the name
-- **WHEN** the configured name contains `<b>x</b>`
+#### Scenario: Markup
+- **WHEN** a name or text contains `<b>x</b>`
 - **THEN** it is displayed as literal text
 
-### Requirement: Read-only display in the panel
-The panel section "Schule" SHALL show the configured name, Schulträger and logo preview and a short description of how to change them. It SHALL NOT offer editing or uploading them. The Leihvertrag is not part of the config file; the section SHALL only show its version and lead to its own page.
+### Requirement: Logo of the landing page
+The sign-in page and the pages with the sign-in card SHALL show the file `schulasset_logo.png`, whatever school a person belongs to. Replacing this file SHALL be enough to change it.
 
-#### Scenario: Opening the section
-- **WHEN** an admin opens the Verwaltung panel
-- **THEN** the "Schule" section shows the values the app is using, without any input fields
+#### Scenario: Shared website
+- **WHEN** a Schulträger puts its own logo there
+- **THEN** it is shown before signing in, and the logo of the school after signing in
 
-### Requirement: Logo check
-The Systemprüfung SHALL report whether the configured logo file can be loaded, and name the path if it cannot.
+### Requirement: The school in documents
+The Leihvertrag SHALL contain the short name and the headings of generated documents the long name of the own school. The damage report form SHALL name the own school. If the school cannot be read, no document SHALL be created and a message SHALL say so.
 
-#### Scenario: Wrong path
-- **WHEN** the config points to `missing.png`
-- **THEN** the check shows a problem naming `missing.png`
+#### Scenario: Second school
+- **WHEN** an admin of another school downloads a protocol
+- **THEN** its heading names that school
+
+### Requirement: Signed contracts keep the school's name
+The name of the school SHALL be saved with each signed Leihvertrag by the database and SHALL NOT change afterwards.
+
+#### Scenario: School renamed
+- **WHEN** a school changes its short name and a contract signed before is downloaded
+- **THEN** the contract shows the name at the time of signing
+
+### Requirement: Logo check in the Systemprüfung
+The Systemprüfung SHALL report whether the logo of the landing page can be loaded and whether the school has its own logo and legal texts.
+
+#### Scenario: Missing text
+- **WHEN** the school has no privacy text
+- **THEN** the check names it as missing
 
