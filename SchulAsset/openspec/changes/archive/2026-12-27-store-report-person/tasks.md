@@ -28,4 +28,4 @@
 - [x] 6.1 Update `statusquo.md` and `TODO.md` (tick this item; note the new columns under "export + delete")
 - [x] 6.2 Run `./bump-version.sh`
 - [x] 6.3 Commit and push only after Marçal's OK
-- [ ] 6.4 Test on the live site: file a report for a test pupil, pass the iPad on, download the report
+- [x] 6.4 Test on the live site: file a report for a test pupil, pass the iPad on, download the report
