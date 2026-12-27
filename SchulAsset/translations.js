@@ -163,6 +163,7 @@ const TRANSLATIONS = {
     legal: {
       footerDatenschutz: 'Datenschutz',
       footerImpressum:   'Impressum',
+      footerAbout:       'Über SchulAsset',
     }
   },
   en: {
@@ -326,6 +327,7 @@ const TRANSLATIONS = {
     legal: {
       footerDatenschutz: 'Privacy policy',
       footerImpressum:   'Legal notice',
+      footerAbout:       'About SchulAsset',
     }
   },
   tr: {
@@ -489,6 +491,7 @@ const TRANSLATIONS = {
     legal: {
       footerDatenschutz: 'Gizlilik politikası',
       footerImpressum:   'Yasal bilgiler',
+      footerAbout:       'SchulAsset hakkında',
     }
   }
 };

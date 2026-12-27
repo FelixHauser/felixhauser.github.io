@@ -241,10 +241,11 @@ body {
   }
 }
 
-/* ---- Legal links (Datenschutz · Impressum) ---- */
+/* ---- Legal links (Datenschutz · Impressum · Über SchulAsset) ---- */
 
 .legal-footer {
   display: flex;
+  flex-wrap: wrap;             /* long labels on small phones */
   justify-content: center;
   gap: 0.5rem;
   margin-top: 1.5rem;

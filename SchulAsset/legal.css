@@ -1,5 +1,5 @@
 /* =========================================================
-   SchulAsset — Legal pages (Datenschutzerklärung, Impressum)
+   SchulAsset — Legal pages (Datenschutzerklärung, Impressum) and "Über SchulAsset"
    Standalone: shares the colour palette with login.css but does
    not depend on it. Long-text layout, German only.
    ========================================================= */
@@ -126,3 +126,18 @@ body {
 .legal-offline { color: var(--warn-text); margin-bottom: 1rem; }
 
 #legal-content .terms-point { display: flex; gap: 0.5rem; }
+
+/* ---- Open-source credits (ueber.html) ---- */
+
+#legal-content .credits { list-style: none; padding-left: 0; margin-bottom: 0; }
+
+.credits li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.credits a     { font-weight: 600; color: var(--blue); }
+.credits span::before { content: '– '; }
+.credits small { display: block; }
+
+#legal-content a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }

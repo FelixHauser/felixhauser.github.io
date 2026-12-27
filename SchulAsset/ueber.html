@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<!--
+  Über SchulAsset — who made it and what it is built with. German only, public (no login, no Supabase).
+
+  The same text for every school, so it is written here and not in the database.
+  RULE: every library loaded by a page or script and every font in fonts/ must be in the list "Open-Source-Komponenten".
+-->
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Über SchulAsset</title>
+  <link rel="stylesheet" href="legal.css?v=20261227-13">
+</head>
+<body>
+
+  <header class="legal-header">
+    <img src="schulasset_logo.png" class="legal-logo" alt="">
+    <button type="button" class="legal-back" id="legal-back">← Zurück</button>
+  </header>
+
+  <div class="legal-page">
+    <h1>Über SchulAsset</h1>
+
+    <main id="legal-content">
+      <p>SchulAsset ist eine Webanwendung zur Verwaltung schulischer iPads.</p>
+
+      <h2>Konzeption, Design und Architektur</h2>
+      <p>Marçal Casas Cartagena (Website und Datenbank)</p>
+
+      <h2>Entstehungsort</h2>
+      <p>Martin-Luther-King-Schule, Marl</p>
+
+      <h2>Technik und Programmierung</h2>
+      <p>Die Website ist in HTML, CSS und JavaScript programmiert. Die Daten werden in einer
+         PostgreSQL-Datenbank (Supabase) gespeichert.</p>
+      <p>Die Programmierung erfolgte in Visual Studio Code mit dem KI-Agenten Claude (Anthropic)
+         nach menschlichen Vorgaben.</p>
+
+      <h2>Open-Source-Komponenten</h2>
+      <p>Folgende Open-Source-Projekte werden verwendet:</p>
+
+      <ul class="credits">
+        <li>
+          <a href="https://github.com/supabase/supabase-js" target="_blank" rel="noopener">supabase-js</a>
+          <span>Anmeldung und Zugriff auf die Datenbank</span>
+          <small>Supabase · MIT-Lizenz</small>
+        </li>
+        <li>
+          <a href="https://github.com/mebjas/html5-qrcode" target="_blank" rel="noopener">html5-qrcode</a>
+          <span>QR-Codes scannen</span>
+          <small>mebjas · Apache-Lizenz 2.0</small>
+        </li>
+        <li>
+          <a href="https://github.com/davidshimjs/qrcodejs" target="_blank" rel="noopener">QRCode.js</a>
+          <span>QR-Codes erstellen</span>
+          <small>davidshimjs · MIT-Lizenz</small>
+        </li>
+        <li>
+          <a href="https://github.com/szimek/signature_pad" target="_blank" rel="noopener">Signature Pad</a>
+          <span>Unterschriften</span>
+          <small>Szymon Nowak · MIT-Lizenz</small>
+        </li>
+        <li>
+          <a href="https://github.com/parallax/jsPDF" target="_blank" rel="noopener">jsPDF</a>
+          <span>PDF-Dokumente erstellen</span>
+          <small>James Hall, yWorks GmbH · MIT-Lizenz</small>
+        </li>
+        <li>
+          <a href="https://pdf-lib.js.org" target="_blank" rel="noopener">pdf-lib</a>
+          <span>PDF-Formulare ausfüllen</span>
+          <small>Andrew Dillon · MIT-Lizenz</small>
+        </li>
+        <li>
+          <a href="https://github.com/Hopding/fontkit" target="_blank" rel="noopener">fontkit</a>
+          <span>Schriften in PDF-Formularen</span>
+          <small>Devon Govett, Andrew Dillon · MIT-Lizenz</small>
+        </li>
+        <li>
+          <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a>
+          <span>Symbole</span>
+          <small>Lucide Icons and Contributors · ISC-Lizenz; zum Teil aus Feather, Cole Bemis · MIT-Lizenz</small>
+        </li>
+        <li>
+          <a href="fonts/LICENSE.txt" target="_blank" rel="noopener">Liberation Sans</a>
+          <span>Schrift in den PDF-Dokumenten</span>
+          <small>Google Corporation, Red Hat, Inc. · SIL Open Font License 1.1</small>
+        </li>
+      </ul>
+    </main>
+  </div>
+
+  <script>
+    // Back link: go back if the visitor came from somewhere in this tab, otherwise to the login page.
+    document.getElementById('legal-back').addEventListener('click', function () {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.location.href = 'login.html';
+      }
+    });
+  </script>
+</body>
+</html>

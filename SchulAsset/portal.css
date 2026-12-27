@@ -959,10 +959,11 @@ body {
   color: var(--red-text);
 }
 
-/* ---- Legal links (Datenschutz · Impressum) ---- */
+/* ---- Legal links (Datenschutz · Impressum · Über SchulAsset) ---- */
 
 .legal-footer {
   display: flex;
+  flex-wrap: wrap;             /* long labels on small phones */
   justify-content: center;
   gap: 0.5rem;
   padding: 1.5rem 1rem 2rem;
