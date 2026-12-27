@@ -10,4 +10,4 @@
 ## 3. Finish
 
 - [x] 3.1 Commit and push only after Marçal's OK; check the live pages
-- [ ] 3.2 Update `statusquo.md`
+- [x] 3.2 Update `statusquo.md`

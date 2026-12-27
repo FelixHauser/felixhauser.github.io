@@ -27,7 +27,7 @@ The configured logo SHALL be shown on the login page, the portal header, the tea
 - **THEN** Datenschutz and Impressum are unchanged
 
 ### Requirement: Safe fallback
-If the config file is missing, broken or incomplete, every page SHALL still work and show the built-in defaults ("Martin Luther King Schule", "Stadt Marl", `mlks_logo.png`). Configured text SHALL be inserted as text, never as HTML.
+If the config file is missing, broken or incomplete, every page SHALL still work and show the built-in defaults ("Martin Luther King Schule", "Stadt Marl", `school_logo.png`). Configured text SHALL be inserted as text, never as HTML.
 
 #### Scenario: Config missing
 - **WHEN** `school-config.js` cannot be loaded
