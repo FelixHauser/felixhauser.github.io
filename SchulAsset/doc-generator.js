@@ -464,6 +464,22 @@ function accessoryLabels(missingItems, missing = true) {
 
 async function generateRueckgabeprotokoll(data) {
   const doc = await _createPdf();
+  _drawRueckgabeprotokoll(doc, data);
+  doc.save(`Rückgabeprotokoll_${data.serial_number}.pdf`);
+}
+
+// Several protocols in one file, one page each, to print for a whole class.
+async function generateRueckgabeprotokolle(protocols, filename) {
+  const doc = await _createPdf();
+  protocols.forEach((data, i) => {
+    if (i > 0) doc.addPage();
+    _drawRueckgabeprotokoll(doc, data);
+  });
+  doc.save(filename);
+}
+
+// Draws one protocol on the current page; used by both functions above.
+function _drawRueckgabeprotokoll(doc, data) {
   data = _pdfData(data, doc.hasLetter);
   let y = _drawHeader(doc, 'Rückgabeprotokoll');
 
@@ -525,5 +541,4 @@ async function generateRueckgabeprotokoll(data) {
     catch (e) { console.warn('[doc-generator] signature embed failed:', e); }
   }
   _footer(doc, data.accepted_at || data.created_at);
-  doc.save(`Rückgabeprotokoll_${data.serial_number}.pdf`);
 }

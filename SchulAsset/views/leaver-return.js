@@ -36,6 +36,14 @@ function renderLeaverReturn(noticeHtml = '') {
       </div>
       <div id="lr-body"></div>
     </div>
+    <details class="dash-search-section lr-print" ontoggle="if (this.open) loadPrintList()">
+      <summary>Protokolle drucken</summary>
+      <div class="admin-form-group">
+        <label for="lr-print-day">Tag der Rückgabe</label>
+        <input type="date" id="lr-print-day" value="${todayIso()}" max="${todayIso()}" onchange="loadPrintList()">
+      </div>
+      <div id="lr-print-list"></div>
+    </details>
     ${qrScannerHtml()}
     <div id="lr-sign" class="lr-sign" role="dialog" aria-modal="true" hidden></div>
   `;
@@ -392,4 +400,115 @@ function _leaverDoneHtml({ ipad, protocol }, results, otherIpads) {
 async function downloadLeaverProtocol() {
   try { await generateRueckgabeprotokoll(_leaverLast); }
   catch (e) { alert('Download fehlgeschlagen: ' + (e.message || e)); }
+}
+
+// ─── Protocols of a day as one PDF (every family gets a printed copy) ───
+
+const PRINT_CHUNK_SIZE = 50;   // protocols per request (the ids go into the request address)
+let _printRows   = [];         // the listed protocols, without signatures
+let _printLookup = 0;
+
+// Signed protocols that belong to `day` (yyyy-mm-dd), sorted by last name:
+//   - signed on this day, or
+//   - the last one of a pupil who left on this day (signed in the portal some days earlier).
+async function _fetchPrintRows(day) {
+  const start = new Date(day + 'T00:00:00');            // local time
+  const end   = new Date(start);
+  end.setDate(end.getDate() + 1);
+  const columns = 'id, serial_number, pupil_name, missing_items, accepted_at, pupil_id';
+
+  const [signed, left] = await Promise.all([
+    fetchAllRows(() => supabase.from('rueckgabeprotokoll')
+      .select(`${columns}, pupil:pupil_id (first_name, last_name)`)
+      .gte('accepted_at', start.toISOString()).lt('accepted_at', end.toISOString()).order('id')),
+    fetchAllRows(() => supabase.from('rueckgabeprotokoll')
+      .select(`${columns}, pupil:pupil_id!inner (first_name, last_name, inactive_since)`)
+      .eq('pupil.inactive_since', day).not('accepted_at', 'is', null).order('id')),
+  ]);
+  if (signed.error || left.error) throw signed.error || left.error;
+
+  const lastOfPupil = new Map();
+  left.data.forEach(r => {
+    const known = lastOfPupil.get(r.pupil_id);
+    if (!known || new Date(r.accepted_at) > new Date(known.accepted_at)) lastOfPupil.set(r.pupil_id, r);
+  });
+
+  const rows = new Map([...signed.data, ...lastOfPupil.values()].map(r => [r.id, r]));   // each protocol once
+  const sortName = r => r.pupil ? `${r.pupil.last_name}, ${r.pupil.first_name}` : (r.pupil_name || '');
+  return [...rows.values()]
+    .map(r => ({ ...r, name: sortName(r), signedOtherDay: new Date(r.accepted_at) < start || new Date(r.accepted_at) >= end }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+}
+
+async function loadPrintList() {
+  const day = document.getElementById('lr-print-day').value;
+  const box = document.getElementById('lr-print-list');
+  const lookup = ++_printLookup;
+  _printRows = [];
+  if (!day) { box.innerHTML = ''; return; }
+  box.innerHTML = '<p class="loading-msg">Wird geladen…</p>';
+
+  let rows;
+  try { rows = await _fetchPrintRows(day); }
+  catch (e) {
+    if (lookup === _printLookup) box.innerHTML = `<p class="error-inline">Fehler beim Laden: ${escapeHtml(e.message || String(e))}</p>`;
+    return;
+  }
+  if (lookup !== _printLookup) return;                  // another day was chosen meanwhile
+  _printRows = rows;
+  if (!rows.length) { box.innerHTML = '<p class="empty-msg">Keine unterschriebenen Rückgabeprotokolle an diesem Tag.</p>'; return; }
+
+  box.innerHTML = `
+    <div class="lr-print-rows">
+      ${rows.map(r => `
+        <label>
+          <input type="checkbox" name="lr-print" value="${escapeHtml(r.id)}" checked onchange="_updatePrintButton()">
+          <span>${escapeHtml(r.name)}</span>
+          <span class="mono">${escapeHtml(r.serial_number)}</span>
+          ${r.missing_items?.length ? `<span class="lr-print-missing">fehlt: ${escapeHtml(accessoryLabels(r.missing_items).join(', '))}</span>` : ''}
+          ${r.signedOtherDay ? `<span class="lr-print-date">unterschrieben am ${formatDate(r.accepted_at)}</span>` : ''}
+        </label>`).join('')}
+    </div>
+    <div id="lr-print-error" class="admin-modal-error" role="alert" hidden></div>
+    <div class="lr-print-actions">
+      <button id="lr-print-btn" class="btn-primary" onclick="downloadPrintList()"></button>
+      <span>Bitte <strong>einseitig</strong> drucken: eine Seite pro Familie.</span>
+    </div>`;
+  _updatePrintButton();
+}
+
+function _printIds() {
+  return [...document.querySelectorAll('input[name="lr-print"]:checked')].map(el => el.value);
+}
+
+function _updatePrintButton() {
+  const btn = document.getElementById('lr-print-btn');
+  const n = _printIds().length;
+  btn.textContent = n === 1 ? '↓ 1 Protokoll als PDF' : `↓ ${n} Protokolle als ein PDF`;
+  btn.disabled = n === 0;
+}
+
+// All or nothing: in a file with a missing family nobody would notice the gap.
+async function downloadPrintList() {
+  const ids = _printIds();
+  const day = document.getElementById('lr-print-day').value;
+  const btn = document.getElementById('lr-print-btn');
+  _leaverError('', 'lr-print-error');
+  btn.disabled = true;
+  btn.textContent = 'PDF wird erstellt…';
+  try {
+    const byId = new Map();
+    for (let i = 0; i < ids.length; i += PRINT_CHUNK_SIZE) {
+      const { data, error } = await supabase.from('rueckgabeprotokoll').select('*').in('id', ids.slice(i, i + PRINT_CHUNK_SIZE));
+      if (error) throw error;
+      data.forEach(r => byId.set(r.id, r));
+    }
+    const missing = ids.filter(id => !byId.has(id)).length;
+    if (missing) throw new Error(`${missing} Protokolle wurden nicht gefunden`);
+    await generateRueckgabeprotokolle(ids.map(id => byId.get(id)), `Rückgabeprotokolle_${day}.pdf`);
+  } catch (e) {
+    console.error('Collection not created:', e);
+    _leaverError(`Es wurde kein PDF erstellt. Bitte erneut versuchen. (${e.message || e})`, 'lr-print-error');
+  }
+  if (document.getElementById('lr-print-btn') === btn) _updatePrintButton();   // the list may have changed meanwhile
 }

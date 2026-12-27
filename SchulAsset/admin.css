@@ -1494,3 +1494,15 @@ body {
   #lr-sn { flex: 1 0 100%; }       /* number on its own line, the two buttons below */
   .lr-scan { flex: 1; justify-content: center; }
 }
+
+.lr-print { margin-top: 1rem; }
+.lr-print summary { font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+.lr-print .admin-form-group { margin: 1rem 0; max-width: 14rem; }
+.lr-print-rows { border: 1px solid var(--border); border-radius: 8px; max-width: 760px; }
+.lr-print-rows label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; padding: 0.5rem 0.9rem; font-size: 0.9rem; cursor: pointer; }
+.lr-print-rows label + label { border-top: 1px solid var(--border-light); }
+.lr-print-missing { color: var(--red-text); font-size: 0.82rem; }
+.lr-print-date { color: var(--text-muted); font-size: 0.82rem; }
+.lr-print-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-top: 1rem; font-size: 0.85rem; color: var(--text-secondary); }
+.lr-print .btn-primary { background: var(--navy); color: #fff; border: none; border-radius: 8px; padding: 0.7rem 1.1rem; font: inherit; font-weight: 600; cursor: pointer; }
+.lr-print .btn-primary:disabled { opacity: 0.5; cursor: default; }
