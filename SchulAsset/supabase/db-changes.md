@@ -371,3 +371,13 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 **Tested (2026-12-27):** 34 checks on a local copy of the structure, with rollback; on the live database `check-schema.sql` says OK in every line (402 items). On the live website one former test pupil was backed up and deleted; the history of the iPad shows "gelöschte Person".
 
 **Rollback:** at the end of the SQL file; publish the earlier website first. Deleted pupils do not come back.
+
+## 2026-12-27 — former Lehrkräfte and decommissioned iPads can be deleted after the retention period
+
+**Why:** OpenSpec change `delete-old-staff-and-ipads`. Same rule as for former pupils: only by hand, only after `schools.retention_years`, with a backup before.
+
+- `ipads.decommissioned_since`, set by the trigger `note_decommissioned`; pages cannot choose the date
+- `staff_id` on `ipad_history`, `schadenmeldung` and `verlustmeldung`, filled in by the trigger `fill_staff`; older rows linked where possible
+- functions `delete_former_staff`, `ipad_has_people`, `old_ipads`, `delete_old_ipads`; an iPad only when nobody who had it is stored any more
+
+SQL: `supabase/changes/2026-12-27-9-delete-old-staff-and-ipads.sql` (with the way back at the end). `check-schema.sql` afterwards: every line OK.

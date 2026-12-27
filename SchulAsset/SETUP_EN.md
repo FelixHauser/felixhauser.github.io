@@ -330,7 +330,7 @@ It is best if the first admin does this part.
 
 ### 3.2 School details
 
-Under **Verwaltung → Angaben zur Schule** (administration → school details), enter the names, address, school authority, logo, retention period, privacy policy and legal notice, and save. The school decides together with its data protection officer how long data of former pupils is kept (default: 5 years).
+Under **Verwaltung → Angaben zur Schule** (administration → school details), enter the names, address, school authority, logo, retention period, privacy policy and legal notice, and save. The school decides together with its data protection officer how long old data is kept (default: 5 years).
 
 *Why:* These details appear in documents, on the access cards and in the families' portal. Without texts of your own, the privacy policy and the legal notice show a placeholder that is not legally valid.
 
@@ -567,9 +567,12 @@ Otherwise: run **TASK 2** from [`supabase/operator-tasks.sql`](supabase/operator
 | A family has forgotten the password | an admin generates a new one on the page of the iPad and prints the card |
 | Lock a login | **Verwaltung → Admins verwalten** or the page of the teacher |
 | Change name, logo or legal texts | **Verwaltung → Angaben zur Schule** |
-| Delete data of former pupils | **Verwaltung → Daten ehemaliger Schüler löschen** (delete data of former pupils), see below |
+| Delete old data | **Verwaltung → Daten ehemaliger Schüler löschen** (former pupils), **Daten ehemaliger Lehrkräfte löschen** (former teachers) or **Ausgemusterte iPads löschen** (decommissioned iPads), see below |
 
-**Data of former pupils:** SchulAsset deletes nothing automatically. After the retention period, an admin first downloads a backup (a ZIP file with one PDF per pupil and a CSV list) and then deletes up to 100 pupils at a time. The history of the iPads then shows "gelöschte Person" (deleted person).
+**Old data:** SchulAsset deletes nothing automatically. After the retention period, an admin first downloads a backup (a ZIP file with one PDF per person or iPad and a CSV list) and then deletes up to 100 entries at a time.
+
+- **Pupils and teachers:** the history of the iPads then shows "gelöschte Person" (deleted person). A teacher's login must be deleted first.
+- **Decommissioned iPads:** the iPad is deleted together with its history and portal login. This only works when nobody who had it is stored any more: first the people, then the iPad.
 
 ⚠️ The deletion cannot be undone. The backup contains personal data: the school decides together with its data protection officer where and how long it is kept. The automatic backups of Supabase (Pro) still contain the deleted data for up to 7 days.
 

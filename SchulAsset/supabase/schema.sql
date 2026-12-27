@@ -41,7 +41,7 @@ CREATE TABLE public.schools (
   logo                  text,                             -- PNG or JPEG as data URL; no SVG, it could contain scripts
   privacy_text          text,                             -- readable without signing in (school_legal_text)
   imprint_text          text,                             -- readable without signing in (school_legal_text)
-  retention_years       smallint NOT NULL DEFAULT 5,      -- data of former pupils is kept for so many years
+  retention_years       smallint NOT NULL DEFAULT 5,      -- old data (people who left, iPads) is kept so long
   created_at            timestamptz NOT NULL DEFAULT now(),
   updated_at            timestamptz NOT NULL DEFAULT now(),
   updated_by            text,
@@ -94,6 +94,7 @@ CREATE TABLE public.ipads (
   assigned_pupil_id     uuid REFERENCES public.pupils(id) ON DELETE SET NULL,
   assigned_staff_id     uuid REFERENCES public.staff(id) ON DELETE SET NULL,
   assigned_date         timestamptz,
+  decommissioned_since  date,                             -- set by note_decommissioned()
   created_at            timestamptz DEFAULT now(),
   CONSTRAINT only_one_assignment CHECK
     (NOT (assigned_pupil_id IS NOT NULL AND assigned_staff_id IS NOT NULL))
@@ -190,6 +191,7 @@ CREATE TABLE public.schadenmeldung (
   school_number         integer NOT NULL REFERENCES public.schools(school_number),
   ipad_id               uuid NOT NULL REFERENCES public.ipads(id) ON DELETE CASCADE,
   pupil_id              uuid REFERENCES public.pupils(id) ON DELETE SET NULL,   -- set by fill_pupil()
+  staff_id              uuid REFERENCES public.staff(id) ON DELETE SET NULL,    -- set by fill_staff()
   damage_type           text NOT NULL,                    -- screen, water, other
   description           text NOT NULL,
   datum_eingetreten     date,
@@ -212,6 +214,7 @@ CREATE TABLE public.verlustmeldung (
   school_number         integer NOT NULL REFERENCES public.schools(school_number),
   ipad_id               uuid NOT NULL REFERENCES public.ipads(id) ON DELETE CASCADE,
   pupil_id              uuid REFERENCES public.pupils(id) ON DELETE SET NULL,   -- set by fill_pupil()
+  staff_id              uuid REFERENCES public.staff(id) ON DELETE SET NULL,    -- set by fill_staff()
   date_of_loss          timestamptz NOT NULL,
   datum_bemerkt         date,
   ort_verlust           text,
@@ -230,12 +233,13 @@ CREATE TABLE public.verlustmeldung (
 );
 
 -- What happened to each iPad. Rows are only added, never changed or deleted. Only exception: when a
--- former pupil is deleted, the name in the pupil's rows is replaced (delete_former_pupils).
+-- person is deleted, the name in the rows is replaced; when an old iPad is deleted, its rows go with it.
 CREATE TABLE public.ipad_history (
   id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   school_number         integer NOT NULL REFERENCES public.schools(school_number),
   ipad_id               uuid NOT NULL REFERENCES public.ipads(id) ON DELETE CASCADE,
   pupil_id              uuid REFERENCES public.pupils(id) ON DELETE SET NULL,   -- set by fill_pupil()
+  staff_id              uuid REFERENCES public.staff(id) ON DELETE SET NULL,    -- set by fill_staff()
   event_type            text NOT NULL,
   status                text NOT NULL,
   assigned_to           text,                             -- name as text
@@ -271,6 +275,16 @@ CREATE INDEX schadenmeldung_pupil ON public.schadenmeldung (pupil_id);
 CREATE INDEX terms_acceptance_pupil ON public.terms_acceptance (pupil_id);
 CREATE INDEX uebergabeprotokoll_pupil ON public.uebergabeprotokoll (pupil_id);
 CREATE INDEX verlustmeldung_pupil ON public.verlustmeldung (pupil_id);
+CREATE INDEX ipad_history_staff ON public.ipad_history (staff_id);
+CREATE INDEX schadenmeldung_staff ON public.schadenmeldung (staff_id);
+CREATE INDEX verlustmeldung_staff ON public.verlustmeldung (staff_id);
+-- Everything about one iPad:
+CREATE INDEX ipad_history_ipad ON public.ipad_history (ipad_id);
+CREATE INDEX rueckgabeprotokoll_ipad ON public.rueckgabeprotokoll (ipad_id);
+CREATE INDEX schadenmeldung_ipad ON public.schadenmeldung (ipad_id);
+CREATE INDEX terms_acceptance_ipad ON public.terms_acceptance (ipad_id);
+CREATE INDEX uebergabeprotokoll_ipad ON public.uebergabeprotokoll (ipad_id);
+CREATE INDEX verlustmeldung_ipad ON public.verlustmeldung (ipad_id);
 
 -- ======================================================================
 -- 3. FUNCTIONS
@@ -376,6 +390,31 @@ BEGIN
   RETURN NEW;
 END $function$;
 
+-- The same for a Lehrkraft.
+CREATE FUNCTION public.fill_staff()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_staff uuid;
+  v_name  text;
+BEGIN
+  IF auth.uid() IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id = auth.uid() AND r.role = 'admin') THEN
+    NEW.staff_id := NULL;   -- a family: never about a Lehrkraft
+  ELSIF NEW.staff_id IS NULL AND NEW.pupil_id IS NULL THEN
+    SELECT s.id, s.first_name || ' ' || s.last_name INTO v_staff, v_name
+      FROM public.ipads i JOIN public.staff s ON s.id = i.assigned_staff_id
+     WHERE i.id = NEW.ipad_id;
+    IF COALESCE(to_jsonb(NEW) ->> 'assigned_to', v_name) = v_name THEN
+      NEW.staff_id := v_staff;
+    END IF;
+  END IF;
+  RETURN NEW;
+END $function$;
+
 CREATE FUNCTION public.check_same_school()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -384,7 +423,7 @@ CREATE FUNCTION public.check_same_school()
 AS $function$
 DECLARE
   v_pupil uuid := to_jsonb(NEW) ->> CASE TG_TABLE_NAME WHEN 'ipads' THEN 'assigned_pupil_id' ELSE 'pupil_id' END;
-  v_staff uuid := to_jsonb(NEW) ->> 'assigned_staff_id';
+  v_staff uuid := to_jsonb(NEW) ->> CASE TG_TABLE_NAME WHEN 'ipads' THEN 'assigned_staff_id' ELSE 'staff_id' END;
 BEGIN
   IF EXISTS (SELECT 1 FROM public.pupils p WHERE p.id = v_pupil AND p.school_number <> NEW.school_number)
      OR EXISTS (SELECT 1 FROM public.staff s WHERE s.id = v_staff AND s.school_number <> NEW.school_number) THEN
@@ -488,6 +527,27 @@ BEGIN
     NEW.school_name := OLD.school_name;
   ELSE
     SELECT COALESCE(s.short_name, s.name) INTO NEW.school_name FROM public.schools s WHERE s.school_number = NEW.school_number;
+  END IF;
+  RETURN NEW;
+END $function$;
+
+-- ── iPads ──
+
+-- The day an iPad was decommissioned. A page cannot change it.
+CREATE FUNCTION public.note_decommissioned()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.status IS DISTINCT FROM 'decommissioned' THEN
+    NEW.decommissioned_since := NULL;
+  ELSIF auth.uid() IS NULL THEN   -- SQL Editor: may enter an earlier date
+    NEW.decommissioned_since := COALESCE(NEW.decommissioned_since, current_date);
+  ELSIF TG_OP = 'UPDATE' AND OLD.status = 'decommissioned' THEN
+    NEW.decommissioned_since := OLD.decommissioned_since;
+  ELSE
+    NEW.decommissioned_since := current_date;
   END IF;
   RETURN NEW;
 END $function$;
@@ -721,7 +781,7 @@ AS $function$
   END;
   $function$;
 
--- ── Former pupils: deletion after the waiting period (page "Daten ehemaliger Schüler") ──
+-- ── Old data: deletion after the waiting period (views/old-data.js) ──
 
 -- All or none. p_records = number of documents and history entries in the backup.
 CREATE FUNCTION public.delete_former_pupils(p_pupils uuid[], p_records integer)
@@ -780,6 +840,131 @@ BEGIN
   DELETE FROM public.verlustmeldung     d WHERE d.pupil_id = ANY (v_pupils);
   DELETE FROM public.pupils             p WHERE p.id       = ANY (v_pupils);
   RETURN cardinality(v_pupils);
+END $function$;
+
+CREATE FUNCTION public.delete_former_staff(p_staff uuid[], p_records integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_school  integer := public.my_school();   -- for an admin only with the second sign-in step
+  v_ids     uuid[];
+  v_records integer;
+BEGIN
+  IF v_school IS NULL
+     OR NOT EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id = auth.uid() AND r.role = 'admin') THEN
+    RAISE EXCEPTION 'Only an admin may delete staff' USING ERRCODE = '42501';
+  END IF;
+  SELECT array_agg(DISTINCT x) INTO v_ids FROM unnest(p_staff) x;
+  IF v_ids IS NULL OR cardinality(v_ids) > 100 THEN
+    RAISE EXCEPTION 'Between 1 and 100 persons at a time' USING ERRCODE = '22023';
+  END IF;
+
+  -- Locked until the end, as in delete_former_pupils().
+  PERFORM 1 FROM public.staff p WHERE p.id = ANY (v_ids) ORDER BY p.id FOR UPDATE;
+  IF (SELECT count(*) FROM public.staff p JOIN public.schools s ON s.school_number = p.school_number
+       WHERE p.id = ANY (v_ids) AND p.school_number = v_school AND NOT p.is_active AND p.user_id IS NULL
+         AND (p.inactive_since + make_interval(years => s.retention_years))::date <= current_date
+         AND NOT EXISTS (SELECT 1 FROM public.ipads i WHERE i.assigned_staff_id = p.id))
+     <> cardinality(v_ids) THEN
+    RAISE EXCEPTION 'Not all of these persons may be deleted yet' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT (SELECT count(*) FROM public.schadenmeldung d WHERE d.staff_id = ANY (v_ids))
+       + (SELECT count(*) FROM public.verlustmeldung d WHERE d.staff_id = ANY (v_ids))
+       + (SELECT count(*) FROM public.ipad_history   d WHERE d.staff_id = ANY (v_ids))
+    INTO v_records;
+  IF v_records IS DISTINCT FROM p_records THEN
+    RAISE EXCEPTION 'The records have changed since the backup' USING ERRCODE = '55000';
+  END IF;
+
+  UPDATE public.ipad_history h SET assigned_to = 'gelöschte Person', notes = NULL WHERE h.staff_id = ANY (v_ids);
+  DELETE FROM public.schadenmeldung d WHERE d.staff_id = ANY (v_ids);
+  DELETE FROM public.verlustmeldung d WHERE d.staff_id = ANY (v_ids);
+  DELETE FROM public.staff          p WHERE p.id       = ANY (v_ids);
+  RETURN cardinality(v_ids);
+END $function$;
+
+-- Is a pupil or a Lehrkraft who had this iPad still stored?
+CREATE FUNCTION public.ipad_has_people(p_ipad uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT EXISTS (SELECT 1 FROM public.ipads              d WHERE d.id      = p_ipad AND COALESCE(d.assigned_pupil_id, d.assigned_staff_id) IS NOT NULL)
+      OR EXISTS (SELECT 1 FROM public.terms_acceptance   d WHERE d.ipad_id = p_ipad AND d.pupil_id IS NOT NULL)
+      OR EXISTS (SELECT 1 FROM public.uebergabeprotokoll d WHERE d.ipad_id = p_ipad AND d.pupil_id IS NOT NULL)
+      OR EXISTS (SELECT 1 FROM public.rueckgabeprotokoll d WHERE d.ipad_id = p_ipad AND d.pupil_id IS NOT NULL)
+      OR EXISTS (SELECT 1 FROM public.schadenmeldung     d WHERE d.ipad_id = p_ipad AND COALESCE(d.pupil_id, d.staff_id) IS NOT NULL)
+      OR EXISTS (SELECT 1 FROM public.verlustmeldung     d WHERE d.ipad_id = p_ipad AND COALESCE(d.pupil_id, d.staff_id) IS NOT NULL)
+      OR EXISTS (SELECT 1 FROM public.ipad_history       d WHERE d.ipad_id = p_ipad AND COALESCE(d.pupil_id, d.staff_id) IS NOT NULL)
+$function$;
+
+-- The iPads whose waiting period is over. waiting = first the people must be deleted.
+CREATE FUNCTION public.old_ipads()
+ RETURNS TABLE(id uuid, serial_number text, ipad_type text, storage_capacity text, decommissioned_since date, created_at timestamp with time zone, waiting boolean)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT i.id, i.serial_number, i.ipad_type, i.storage_capacity, i.decommissioned_since, i.created_at,
+         public.ipad_has_people(i.id)
+    FROM public.ipads i JOIN public.schools s ON s.school_number = i.school_number
+   WHERE i.status = 'decommissioned'
+     AND (i.decommissioned_since + make_interval(years => s.retention_years))::date <= current_date
+$function$;
+
+CREATE FUNCTION public.delete_old_ipads(p_ipads uuid[], p_records integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_school  integer := public.my_school();   -- for an admin only with the second sign-in step
+  v_ids     uuid[];
+  v_records integer;
+BEGIN
+  IF v_school IS NULL
+     OR NOT EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id = auth.uid() AND r.role = 'admin') THEN
+    RAISE EXCEPTION 'Only an admin may delete iPads' USING ERRCODE = '42501';
+  END IF;
+  SELECT array_agg(DISTINCT x) INTO v_ids FROM unnest(p_ipads) x;
+  IF v_ids IS NULL OR cardinality(v_ids) > 100 THEN
+    RAISE EXCEPTION 'Between 1 and 100 iPads at a time' USING ERRCODE = '22023';
+  END IF;
+
+  -- Locked until the end: nobody can add a document or use the iPad again meanwhile.
+  PERFORM 1 FROM public.ipads i WHERE i.id = ANY (v_ids) ORDER BY i.id FOR UPDATE;
+  IF (SELECT count(*) FROM public.ipads i JOIN public.schools s ON s.school_number = i.school_number
+       WHERE i.id = ANY (v_ids) AND i.school_number = v_school AND i.status = 'decommissioned'
+         AND (i.decommissioned_since + make_interval(years => s.retention_years))::date <= current_date
+         AND NOT public.ipad_has_people(i.id))   -- first the people, then the iPad
+     <> cardinality(v_ids) THEN
+    RAISE EXCEPTION 'Not all of these iPads may be deleted yet' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT (SELECT count(*) FROM public.terms_acceptance   d WHERE d.ipad_id = ANY (v_ids))
+       + (SELECT count(*) FROM public.uebergabeprotokoll d WHERE d.ipad_id = ANY (v_ids))
+       + (SELECT count(*) FROM public.rueckgabeprotokoll d WHERE d.ipad_id = ANY (v_ids))
+       + (SELECT count(*) FROM public.schadenmeldung     d WHERE d.ipad_id = ANY (v_ids))
+       + (SELECT count(*) FROM public.verlustmeldung     d WHERE d.ipad_id = ANY (v_ids))
+       + (SELECT count(*) FROM public.ipad_history       d WHERE d.ipad_id = ANY (v_ids))
+    INTO v_records;
+  IF v_records IS DISTINCT FROM p_records THEN
+    RAISE EXCEPTION 'The records have changed since the backup' USING ERRCODE = '55000';
+  END IF;
+
+  -- The login of the portal; its role goes with it.
+  DELETE FROM auth.users u USING public.ipads i
+   WHERE i.id = ANY (v_ids) AND upper(u.email) = upper(i.serial_number) || '@SCHULASSET.LOCAL';
+  DELETE FROM public.uebergabeprotokoll d WHERE d.ipad_id = ANY (v_ids);
+  DELETE FROM public.rueckgabeprotokoll d WHERE d.ipad_id = ANY (v_ids);
+  DELETE FROM public.ipads i WHERE i.id = ANY (v_ids);   -- contracts, reports and history go with it (CASCADE)
+  RETURN cardinality(v_ids);
 END $function$;
 
 -- ── Lehrkräfte: the only way to read something (page lookup.html) ──
@@ -939,12 +1124,13 @@ $function$;
 -- ======================================================================
 -- 4. TRIGGERS
 -- ======================================================================
--- Several triggers of a table run in alphabetical order: guard_… first, then pupil_fill, school_fill, school_name, school_same.
+-- Several triggers of a table run in alphabetical order: guard_… first, then note_…, pupil_fill, school_fill, school_name, school_same, staff_fill.
 
 CREATE TRIGGER note_school_change BEFORE UPDATE ON public.schools FOR EACH ROW EXECUTE FUNCTION public.note_school_change();
 CREATE TRIGGER school_fill BEFORE INSERT ON public.pupils FOR EACH ROW EXECUTE FUNCTION public.fill_school_from_login();
 CREATE TRIGGER school_fill BEFORE INSERT ON public.staff FOR EACH ROW EXECUTE FUNCTION public.fill_school_from_login();
 CREATE TRIGGER guard_portal_ipad BEFORE UPDATE ON public.ipads FOR EACH ROW EXECUTE FUNCTION public.guard_portal_ipad();
+CREATE TRIGGER note_decommissioned BEFORE INSERT OR UPDATE ON public.ipads FOR EACH ROW EXECUTE FUNCTION public.note_decommissioned();
 CREATE TRIGGER school_fill BEFORE INSERT ON public.ipads FOR EACH ROW EXECUTE FUNCTION public.fill_school_from_login();
 CREATE TRIGGER school_same BEFORE INSERT OR UPDATE OF assigned_pupil_id, assigned_staff_id, school_number ON public.ipads FOR EACH ROW EXECUTE FUNCTION public.check_same_school();
 CREATE TRIGGER school_fill BEFORE INSERT ON public.user_roles FOR EACH ROW EXECUTE FUNCTION public.fill_school_of_login();
@@ -966,15 +1152,18 @@ CREATE TRIGGER school_same BEFORE INSERT OR UPDATE OF pupil_id, ipad_id ON publi
 CREATE TRIGGER guard_portal_report BEFORE INSERT ON public.schadenmeldung FOR EACH ROW EXECUTE FUNCTION public.guard_portal_report();
 CREATE TRIGGER pupil_fill BEFORE INSERT ON public.schadenmeldung FOR EACH ROW EXECUTE FUNCTION public.fill_pupil();
 CREATE TRIGGER school_fill BEFORE INSERT OR UPDATE OF ipad_id ON public.schadenmeldung FOR EACH ROW EXECUTE FUNCTION public.fill_school_from_ipad();
-CREATE TRIGGER school_same BEFORE INSERT OR UPDATE OF pupil_id, ipad_id ON public.schadenmeldung FOR EACH ROW EXECUTE FUNCTION public.check_same_school();
+CREATE TRIGGER school_same BEFORE INSERT OR UPDATE OF pupil_id, staff_id, ipad_id ON public.schadenmeldung FOR EACH ROW EXECUTE FUNCTION public.check_same_school();
+CREATE TRIGGER staff_fill BEFORE INSERT ON public.schadenmeldung FOR EACH ROW EXECUTE FUNCTION public.fill_staff();
 CREATE TRIGGER guard_portal_report BEFORE INSERT ON public.verlustmeldung FOR EACH ROW EXECUTE FUNCTION public.guard_portal_report();
 CREATE TRIGGER pupil_fill BEFORE INSERT ON public.verlustmeldung FOR EACH ROW EXECUTE FUNCTION public.fill_pupil();
 CREATE TRIGGER school_fill BEFORE INSERT OR UPDATE OF ipad_id ON public.verlustmeldung FOR EACH ROW EXECUTE FUNCTION public.fill_school_from_ipad();
-CREATE TRIGGER school_same BEFORE INSERT OR UPDATE OF pupil_id, ipad_id ON public.verlustmeldung FOR EACH ROW EXECUTE FUNCTION public.check_same_school();
+CREATE TRIGGER school_same BEFORE INSERT OR UPDATE OF pupil_id, staff_id, ipad_id ON public.verlustmeldung FOR EACH ROW EXECUTE FUNCTION public.check_same_school();
+CREATE TRIGGER staff_fill BEFORE INSERT ON public.verlustmeldung FOR EACH ROW EXECUTE FUNCTION public.fill_staff();
 CREATE TRIGGER guard_portal_history BEFORE INSERT ON public.ipad_history FOR EACH ROW EXECUTE FUNCTION public.guard_portal_history();
 CREATE TRIGGER pupil_fill BEFORE INSERT ON public.ipad_history FOR EACH ROW EXECUTE FUNCTION public.fill_pupil();
 CREATE TRIGGER school_fill BEFORE INSERT OR UPDATE OF ipad_id ON public.ipad_history FOR EACH ROW EXECUTE FUNCTION public.fill_school_from_ipad();
-CREATE TRIGGER school_same BEFORE INSERT OR UPDATE OF pupil_id, ipad_id ON public.ipad_history FOR EACH ROW EXECUTE FUNCTION public.check_same_school();
+CREATE TRIGGER school_same BEFORE INSERT OR UPDATE OF pupil_id, staff_id, ipad_id ON public.ipad_history FOR EACH ROW EXECUTE FUNCTION public.check_same_school();
+CREATE TRIGGER staff_fill BEFORE INSERT ON public.ipad_history FOR EACH ROW EXECUTE FUNCTION public.fill_staff();
 CREATE TRIGGER on_ipad_auth_user AFTER INSERT OR UPDATE ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_ipad_auth_user();
 
 -- ======================================================================
@@ -1162,6 +1351,8 @@ REVOKE ALL ON FUNCTION
   public.fill_school_from_ipad(),
   public.fill_school_of_login(),
   public.fill_pupil(),
+  public.fill_staff(),
+  public.note_decommissioned(),
   public.check_same_school(),
   public.handle_ipad_auth_user(),
   public.note_school_change(),
@@ -1181,12 +1372,20 @@ REVOKE ALL ON FUNCTION
   public.guard_portal_history(),
   public.handle_uebergabe_accepted(),
   public.delete_former_pupils(uuid[],integer),
+  public.delete_former_staff(uuid[],integer),
+  public.ipad_has_people(uuid),
+  public.old_ipads(),
+  public.delete_old_ipads(uuid[],integer),
   public.lookup_ipad(text),
   public.lookup_ipad_details(uuid)
   FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION
   public.my_school(),
   public.delete_former_pupils(uuid[],integer),
+  public.delete_former_staff(uuid[],integer),
+  public.ipad_has_people(uuid),
+  public.old_ipads(),
+  public.delete_old_ipads(uuid[],integer),
   public.lookup_ipad(text),
   public.lookup_ipad_details(uuid)
   TO authenticated;

@@ -239,7 +239,7 @@ async function generateSchadenmeldung(data) {
   _downloadPdf(await makeSchadenmeldungPdf(data), `Schadenmeldung_${data.serial_number}.pdf`);
 }
 
-// Returns the bytes of the PDF; also used for the backup (views/former-pupils.js).
+// Returns the bytes of the PDF; also used for the backup (views/old-data.js).
 async function makeSchadenmeldungPdf(data) {
   const { pdfDoc, form, font, hasLetter } = await _openTemplate('document_templates/Schadensmeldung_fillable.pdf');
   data = _pdfData(data, hasLetter);
@@ -530,7 +530,7 @@ async function generateRueckgabeprotokolle(protocols, filename) {
   doc.save(filename);
 }
 
-// Draws one protocol on the current page; also used for the backup (views/former-pupils.js).
+// Draws one protocol on the current page; also used for the backup (views/old-data.js).
 function _drawRueckgabeprotokoll(doc, data) {
   data = _pdfData(data, doc.hasLetter);
   let y = _drawHeader(doc, 'Rückgabeprotokoll');

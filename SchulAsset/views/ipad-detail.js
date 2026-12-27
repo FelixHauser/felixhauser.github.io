@@ -1,6 +1,6 @@
 // iPad detail view — full info card and complete history timeline.
 
-// Stands in the history instead of a deleted pupil (written by delete_former_pupils() in the database).
+// Stands in the history instead of a deleted person (written by the database: delete_former_pupils, delete_former_staff).
 const DELETED_PERSON = 'gelöschte Person';
 
 // Event type labels for the history timeline.
@@ -768,7 +768,7 @@ async function submitRemoveOwner() {
     _lockPortalAccount(ipad.serial_number),
     addHistory({
       ipad_id: ipad.id, event_type: 'returned', status: ipad.status,
-      pupil_id: ipad.assigned_pupil_id, changed_by: adminName, changed_at: now,
+      pupil_id: ipad.assigned_pupil_id, staff_id: ipad.assigned_staff_id, changed_by: adminName, changed_at: now,
       notes: `Zuweisung aufgehoben: ${prevName}`,
     }),
   ]);
@@ -1031,7 +1031,7 @@ async function submitStatusChange() {
       _lockPortalAccount(ipad.serial_number),
       addHistory({
         ipad_id: ipad.id, event_type: 'returned', status: newStatus,
-        pupil_id: ipad.assigned_pupil_id, changed_by: adminName, changed_at: now,
+        pupil_id: ipad.assigned_pupil_id, staff_id: ipad.assigned_staff_id, changed_by: adminName, changed_at: now,
         notes: `Zuweisung aufgehoben (Statusänderung): ${prevName}`,
       }),
     ]));

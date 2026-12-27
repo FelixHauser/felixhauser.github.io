@@ -48,6 +48,7 @@ const ADMIN_PANEL_SECTIONS = [
         ${_panelRow('Aus CSV importieren', "openCsvImportModal('staff')", 'Mehrere neue Lehrkräfte aus einer Datei anlegen')}
         ${_panelRow('Status aus CSV aktualisieren', "openStatusImportModal('staff')", 'Ehemalige Lehrkräfte als „nicht aktiv“ markieren (oder wieder aktivieren)')}
         ${_panelRow('Als CSV exportieren', 'exportStaff()', 'Alle Lehrkräfte als Datei, auch ehemalige — ohne Zugangsdaten')}
+        ${_panelRow('Daten ehemaliger Lehrkräfte löschen', "routeToHash('former-staff')", 'Nach der Aufbewahrungszeit: Backup herunterladen, dann löschen')}
       </div>
       <p id="export-status-staff" class="panel-hint"></p>
       <p class="panel-hint">${_EXPORT_NOTE}</p>`,
@@ -59,6 +60,7 @@ const ADMIN_PANEL_SECTIONS = [
         ${_panelRow('Neues iPad', 'openNewIpadModal()', 'Ein iPad von Hand anlegen')}
         ${_panelRow('Aus CSV importieren', "openCsvImportModal('ipads')", 'Mehrere neue iPads aus einer Datei anlegen')}
         ${_panelRow('Als CSV exportieren', 'exportIpads()', 'Alle iPads mit Status und Besitzer — für Bestandslisten')}
+        ${_panelRow('Ausgemusterte iPads löschen', "routeToHash('old-ipads')", 'Nach der Aufbewahrungszeit: Backup herunterladen, dann löschen')}
       </div>
       <p id="export-status-ipads" class="panel-hint"></p>
       <p class="panel-hint">${_EXPORT_NOTE}</p>`,

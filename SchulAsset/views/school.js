@@ -80,10 +80,10 @@ async function renderSchool() {
         <div id="sc-logo-error" role="alert"></div>
       </div>
       <div class="admin-form-group">
-        <label for="sc-retention_years">Daten ehemaliger Schüler aufbewahren (Jahre)</label>
+        <label for="sc-retention_years">Alte Daten aufbewahren (Jahre)</label>
         <input type="number" id="sc-retention_years" class="sc-years" min="1" max="30" step="1" oninput="schoolChanged('retention_years', this.value)">
-        <p class="panel-hint">So viele volle Jahre nach dem Ausscheiden können die Daten unter Verwaltung → „Daten ehemaliger Schüler löschen“
-          gelöscht werden. Es wird nichts automatisch gelöscht. Bitte die Dauer mit dem Datenschutzbeauftragten abstimmen.</p>
+        <p class="panel-hint">Gilt für ehemalige Schüler, ehemalige Lehrkräfte und ausgemusterte iPads. Erst nach so vielen vollen Jahren
+          können sie in der Verwaltung gelöscht werden. Es wird nichts automatisch gelöscht. Bitte die Dauer mit dem Datenschutzbeauftragten abstimmen.</p>
       </div>
     </div>
 
