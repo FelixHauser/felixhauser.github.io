@@ -1586,6 +1586,8 @@ body {
 .sc-logo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .sc-logo-row .btn-action-detail { margin-top: 0.6rem; }
 .sc-logo { width: 160px; height: 90px; object-fit: contain; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem; }
+.sc-no-logo { display: flex; align-items: center; justify-content: center; border-style: dashed; color: var(--text-muted); font-size: 0.82rem; }
+.sc-logo[hidden] { display: none; }
 .sc-text { height: 40vh; resize: vertical; }
 #sc-body .ct-preview { height: 40vh; }
 .sc-link { text-decoration: none; }

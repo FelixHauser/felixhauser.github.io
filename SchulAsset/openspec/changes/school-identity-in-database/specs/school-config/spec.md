@@ -12,7 +12,7 @@ Short name, long name, address, Schulträger, logo, privacy text and Impressum S
 - **THEN** the page works and shows the logo of the landing page
 
 ### Requirement: Admins edit their school in the app
-The page "Schule" SHALL let an admin change all these values, upload a logo and preview the texts. Text SHALL be shown as text, never as HTML.
+The page "Schule" SHALL let an admin change all these values, upload a logo and preview the texts. Text SHALL be shown as text, never as HTML. Without an own logo, this page and the panel SHALL say so instead of showing the logo of the landing page.
 
 #### Scenario: New address
 - **WHEN** an admin saves a new address

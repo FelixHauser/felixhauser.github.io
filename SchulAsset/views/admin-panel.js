@@ -96,6 +96,7 @@ const ADMIN_PANEL_SECTIONS = [
           <div class="detail-field"><span>Name</span><strong id="panel-school-name">wird geladen…</strong></div>
           <div class="detail-field"><span>Logo</span>
             <img id="panel-school-logo" alt="" class="panel-logo-preview" hidden>
+            <span id="panel-no-logo" hidden>Kein eigenes Logo</span>
           </div>
           <div class="detail-field"><span>Leihvertrag</span>
             <span id="panel-contract">wird geladen…</span>
@@ -166,8 +167,9 @@ async function _showPanelSchool() {
   if (!name) return;   // the admin went to another page meanwhile
   name.textContent = school.name;
   const logo = document.getElementById('panel-school-logo');
-  logo.src    = school.logo || LANDING_LOGO;
-  logo.hidden = false;
+  if (school.logo) logo.src = school.logo;
+  logo.hidden = !school.logo;
+  document.getElementById('panel-no-logo').hidden = !!school.logo;
   const missing = _schoolMissing(school);
   const hint    = document.getElementById('panel-school-missing');
   hint.hidden      = !missing.length;

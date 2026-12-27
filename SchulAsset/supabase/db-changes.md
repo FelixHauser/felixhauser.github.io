@@ -301,3 +301,15 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 - Phone stolen: also set a new password or lock the login. Sessions that are already open lose their access at the next renewal (after an hour at most).
 
 **Rollback:** PART 3 of the file; the password alone is enough again.
+
+## 2026-12-27 — each school sets its name, address, logo and legal texts itself
+
+**Why:** OpenSpec change `school-identity-in-database`. The values were in files of the website, so a second school would have needed its own copy.
+
+**SQL:** `supabase/school-identity.sql` — new columns in `schools`, admins may change their own row (never the number), function `school_legal_text()` (the only thing readable without signing in), `terms_acceptance.school_name` keeps the name at signing. Check: four lines "OK" (seen by Marçal).
+
+**Order:** if `schools.sql` is run again, run this file again afterwards.
+
+**Tested (2026-12-27):** locally, and 27 checks on the live site with a made-up second school (999999), removed again. The name saved with a signature was tested locally only.
+
+**Rollback:** PART 3 of the file, after putting the previous pages back. Logo and legal texts are lost, download them before.

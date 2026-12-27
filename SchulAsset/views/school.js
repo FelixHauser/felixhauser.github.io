@@ -69,7 +69,8 @@ async function renderSchool() {
       <div class="admin-form-group">
         <label for="sc-logo-file">Logo</label>
         <div class="sc-logo-row">
-          <img id="sc-logo" class="sc-logo" alt="">
+          <img id="sc-logo" class="sc-logo" alt="" hidden>
+          <div id="sc-no-logo" class="sc-logo sc-no-logo">Kein eigenes Logo</div>
           <div>
             <input type="file" id="sc-logo-file" accept="image/png,image/jpeg" onchange="schoolLogoChosen(this.files[0])">
             <button class="btn-action-detail" id="sc-logo-remove" onclick="schoolChanged('logo', null)">Logo entfernen</button>
@@ -126,11 +127,15 @@ function _showSchoolState() {
       ? contractTextToHtml(form[column])
       : '<p>Noch kein Text. Auf der öffentlichen Seite steht der allgemeine Text der Webseite.</p>';
   }
-  document.getElementById('sc-logo').src = form.logo || LANDING_LOGO;
+  // Without an own logo the box stays empty: the logo of the landing page would look like a saved one.
+  const logo = document.getElementById('sc-logo');
+  if (form.logo) logo.src = form.logo; else logo.removeAttribute('src');
+  logo.hidden = !form.logo;
+  document.getElementById('sc-no-logo').hidden = !!form.logo;
   document.getElementById('sc-logo-remove').hidden = !form.logo;
   document.getElementById('sc-logo-hint').textContent = form.logo
     ? 'Erscheint nach der Anmeldung und auf der gedruckten Karte. PNG oder JPEG.'
-    : 'Noch kein eigenes Logo. Es erscheint das Logo der Anmeldeseite. PNG oder JPEG, am besten 300 Pixel oder größer.';
+    : 'Bis dahin erscheint überall das Logo der Anmeldeseite. PNG oder JPEG, am besten 300 Pixel oder größer.';
   document.getElementById('sc-save').disabled    = !dirty;
   document.getElementById('sc-discard').disabled = !dirty;
   document.getElementById('sc-saved').textContent = dirty

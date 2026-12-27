@@ -20,10 +20,11 @@
 
 - [x] 4.1 Marçal runs the SQL; check shows only OK
 - [x] 4.2 Commit and push the pages only after Marçal's OK
-- [ ] 4.3 Marçal uploads the logo and checks the page "Schule"
-- [ ] 4.4 Test on the live site with a made-up second school, removed afterwards
+- [x] 4.3 Marçal uploads the logo and checks the page "Schule"
+- [x] 4.4 Test on the live site with a made-up second school, removed afterwards
 
 ## 5. Finish
 
-- [ ] 5.1 Update `db-changes.md`, `CLAUDE.md`, `statusquo.md`, `TODO.md` (`school-folders` replaced)
-- [ ] 5.2 Commit and push only after Marçal's OK
+- [x] 5.0 Page "Schule" and panel say "Kein eigenes Logo" instead of showing the landing logo (Marçal took it for the saved one)
+- [x] 5.1 Update `db-changes.md`, `CLAUDE.md`, `statusquo.md`, `TODO.md` (`school-folders` replaced)
+- [x] 5.2 Commit and push only after Marçal's OK
