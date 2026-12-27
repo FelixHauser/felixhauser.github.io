@@ -3,7 +3,6 @@
 ## Purpose
 
 Teachers and admins can change their own password on the page "Passwort ändern" and must do so after signing in with a generated one; the "Passwort vergessen?" link lets them set a new password. iPad portal logins are not affected.
-
 ## Requirements
 ### Requirement: Teachers and admins can change their own password
 The app SHALL provide a German page "Passwort ändern" for signed-in users with the role `teacher` or `admin`, asking for the current password, the new password and its repetition. It SHALL be reachable from the admin sidebar and from the lookup page.
@@ -94,3 +93,23 @@ Opening the link from the "Passwort vergessen?" e-mail SHALL let the person save
 #### Scenario: Expired link
 - **WHEN** the link has expired
 - **THEN** the login page says so and a new link can be requested
+
+### Requirement: Admins confirm a new password with the code
+If a login has a second sign-in step, the page "Passwort ändern" and the form after a reset link SHALL ask for the current code before a new password is saved. The text after a reset link SHALL be shown in the selected language. Logins without a second step SHALL NOT see the field.
+
+#### Scenario: Admin changes the password
+- **WHEN** an admin enters the current password, a valid new password and the correct code
+- **THEN** the new password is saved and the admin stays fully signed in
+
+#### Scenario: Wrong code
+- **WHEN** the code is wrong
+- **THEN** a message says so and the password is unchanged
+
+#### Scenario: Reset link
+- **WHEN** an admin opens the link from the e-mail, enters a new password and the correct code
+- **THEN** the password is saved and the admin area opens
+
+#### Scenario: Lehrkraft
+- **WHEN** a Lehrkraft changes or resets the password
+- **THEN** no code is asked
+

@@ -283,3 +283,21 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 **New tables or functions:** a new table needs the column, the triggers and the rule `own_school`; a new `SECURITY DEFINER` function or Edge Function has to check the school itself. The check (PART 2 of `schools.sql`) reports what is missing.
 
 **Rollback:** PART 3 of `schools.sql`, only while there is one school.
+
+## 2026-12-27 — admins need a second sign-in step
+
+**Why:** OpenSpec change `admin-second-step`. A stolen or guessed admin password alone opens nothing any more: admins also enter a 6-digit code from an authenticator app (free plan, any app with TOTP).
+
+**SQL:** `supabase/admin-second-step.sql` — `my_school()` answers an admin only if the login's token has the level `aal2` (password and code). All tables, both lookup functions and the Edge Functions ask it. `schools.sql` contains the same function. Check: three lines "OK" (seen by Marçal).
+
+**Edge Functions (deployed by Marçal):** all three ask `my_school()` with the caller's token (403 without the code); `manage-staff-account` shows who has set up the app and has the action `reset_second_step`.
+
+**Tested (2026-12-27):** locally, and on the live site with made-up admins (removed again): set up, sign in, replace the app, change the password, reset by a colleague, password only reaches nothing, Lehrkraft and family as before.
+
+**Lost phone:**
+- Another admin of the school: Verwaltung → Admins → "Zwei-Schritt zurücksetzen". The person then signs in with the password and sets up a new app.
+- The only admin: in the SQL Editor (tested on the live database):
+  `DELETE FROM auth.mfa_factors WHERE user_id = (SELECT id FROM auth.users WHERE email = '…');`
+- Phone stolen: also set a new password or lock the login. Sessions that are already open lose their access at the next renewal (after an hour at most).
+
+**Rollback:** PART 3 of the file; the password alone is enough again.

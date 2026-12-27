@@ -71,6 +71,6 @@ If something fails in step 1 or 2, the data is still reachable. The SQL has a ro
 - **Locked out** → reserve device, second admin, operator in Supabase. Recommendation: at least two admins per school.
 - **Somebody with a stolen password sets up the second step first** → possible only until the real admin has done it. Set it up soon after the pages are online; the page "Admins" shows who is missing.
 - **Another admin resets the second step** → an admin session can already do everything in the school. Accepted.
-- **Reset does not end open sessions at once** → they run out by themselves; the dialog says what to do in case of theft.
+- **Reset does not end open sessions at once** → they lose their access at the next renewal, after an hour at most (seen on the live server); the dialog says what to do in case of theft.
 - **Wrong time on the phone** → the code is refused; the message mentions the time setting.
 - **Automatic tests need a code** → they use their own test admin and calculate the code; Marçal's code is never read.

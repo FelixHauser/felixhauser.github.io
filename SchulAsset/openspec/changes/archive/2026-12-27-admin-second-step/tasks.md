@@ -23,13 +23,13 @@
 ## 4. Going live (one step at a time with Marçal)
 
 - [x] 4.1 Commit and push the pages only after Marçal's OK
-- [ ] 4.2 Marçal sets up the second step with the real login and signs in with a code
-- [ ] 4.3 Test with a made-up admin on the live site: set up, sign in, replace, change password; way back through Supabase
-- [ ] 4.4 Marçal runs the SQL; check shows only OK
-- [ ] 4.5 Marçal deploys the three functions
-- [ ] 4.6 Test on the live site: password only reaches nothing; with code everything works; reset by another admin; Lehrkraft and family as before; remove the made-up admins
+- [x] 4.2 Marçal sets up the second step with the real login and signs in with a code
+- [x] 4.3 Test with a made-up admin on the live site: set up, sign in, replace, change password; way back through Supabase
+- [x] 4.4 Marçal runs the SQL; check shows only OK
+- [x] 4.5 Marçal deploys the three functions
+- [x] 4.6 Test on the live site: password only reaches nothing; with code everything works; reset by another admin; Lehrkraft and family as before; remove the made-up admins
 
 ## 5. Finish
 
-- [ ] 5.1 Update `db-changes.md` (including the way back for the operator), `CLAUDE.md`, `statusquo.md`, `TODO.md`
-- [ ] 5.2 Commit and push only after Marçal's OK
+- [x] 5.1 Update `db-changes.md` (including the way back for the operator), `CLAUDE.md`, `statusquo.md`, `TODO.md`
+- [x] 5.2 Commit and push only after Marçal's OK
