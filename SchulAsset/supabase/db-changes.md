@@ -331,3 +331,13 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 **Tested on the live project:** creating and managing logins with made-up accounts, before and after switching off (37 checks).
 
 **Rollback:** enable the old keys on the same page; only then deploy the previous functions (`git show 2436ecd:SchulAsset/supabase/functions/<name>/index.ts`).
+
+## 2026-12-27 — Auth setting: own mail server (no SQL)
+
+**Why:** without it Supabase sends e-mails only to members of the project's team, 2 per hour, so "Passwort vergessen?" did not reach colleagues.
+
+**Setting:** Studio → Authentication → SMTP Settings → "Enable custom SMTP": mailbox only for SchulAsset, sender name `SchulAsset`. One sender for all schools of the project; use a neutral mailbox when a second school joins. Address and password are only in Supabase.
+
+**Tested:** e-mail arrives with the new sender, link opens the page for the new password (own admin login). The text of the e-mail is still Supabase's English standard text. Still to test: a colleague outside the Supabase team.
+
+**Rollback:** switch "Enable custom SMTP" off.

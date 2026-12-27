@@ -26,22 +26,29 @@ The guide SHALL describe updates, the database check, backups, adding a school a
 - **THEN** the guide says in which order database, Edge Functions and website are updated
 
 ### Requirement: Visual aids
-The guide SHALL contain diagrams of the parts and their connections, of the choice of the needed chapter, and of the order of the steps. The content of each diagram and screenshot SHALL also be given in words.
+The guide SHALL contain diagrams of the parts and their connections, of the choice of the needed chapter, and of the order of the steps. The content of each diagram SHALL also be given in words.
 
 #### Scenario: Pictures not shown
-- **WHEN** the file is opened in a program that shows neither diagrams nor pictures
+- **WHEN** the file is opened in a program that does not show diagrams
 - **THEN** every step can still be carried out
 
 ### Requirement: Nothing confidential
-The guide and its screenshots SHALL NOT contain passwords, secret keys, QR codes, codes of the second step or data of real pupils, families or staff.
+The guide SHALL NOT contain passwords, secret keys, QR codes, codes of the second step or data of real pupils, families or staff.
 
 #### Scenario: Public repository
 - **WHEN** a stranger reads the guide
 - **THEN** it gives no access to any installation
 
-### Requirement: Statements are tried
-Every step SHALL have been carried out before it is described as working. Steps that could not be tried SHALL be marked.
+### Requirement: Untried steps are marked
+Steps that follow only the documentation of Supabase and were not carried out with SchulAsset SHALL be marked. The guide SHALL say whether it was followed completely with an empty project.
 
 #### Scenario: Step not tried
 - **WHEN** a way of moving could not be tested
 - **THEN** the guide says so at that place
+
+### Requirement: English version and PDF
+`SETUP_EN.md` SHALL have the same parts and steps as `SETUP.md` and give the German labels of the app with their English meaning. Both SHALL also exist as PDF, made from the Markdown files.
+
+#### Scenario: Guide changed
+- **WHEN** a step in `SETUP.md` changes
+- **THEN** the change is only finished when `SETUP_EN.md` and both PDF files are changed too

@@ -14,9 +14,9 @@ Only Marçal and the coding agent know how SchulAsset is set up. If the Stadt Ma
   5. **Operation:** updates of the website, database and Edge Functions, backups, adding a school, lost phone, common errors
 - Visual aids:
   - **Three diagrams** (Mermaid, drawn by GitHub from text): how browser, website and Supabase work together; a decision flowchart "Which part do I need?"; the order of the steps with their checks
-  - **About four screenshots** in `setup/`, only where a setting is hard to find in Supabase
+  - No screenshots: menu paths are written out, because Supabase changes its pages often
   - Tables for settings and errors
-- A PDF can be made from the file on request; the Markdown file is the original.
+- English version `SETUP_EN.md`, and both as PDF. The Markdown files are the originals.
 
 Not part of this change: a setup wizard, changes of the app or the live database, the real move to other hosting, legal texts.
 
@@ -31,7 +31,7 @@ None.
 
 ## Impact
 
-- **New:** `SETUP.md`, folder `setup/` with the screenshots
+- **New:** `SETUP.md` (German), `SETUP_EN.md` (English, same structure), `SETUP.pdf`, `SETUP_EN.pdf`
 - **Changed:** `CLAUDE.md` (keep the guide up to date), `TODO.md`; comments in `supabase/` if the guide shows that they are wrong
-- **Test project:** `schulasset-test` is used to try the steps and deleted at the end, after Marçal's OK
-- **Live website, live database:** unchanged
+- **Live project:** own mail server entered in Supabase (setting only)
+- **Not part of it any more** (decision Marçal, 2026-12-27): going through the whole guide with an empty project; the guide says so
