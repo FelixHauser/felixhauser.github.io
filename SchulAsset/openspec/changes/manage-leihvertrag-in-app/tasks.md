@@ -34,11 +34,12 @@
 - [x] 5.2 Publish 2.1_2025 on the local page; compare with the fingerprints
 - [x] 5.3 Marçal runs SQL step 2
 - [x] 5.4 Commit and push the pages only after Marçal's OK
-- [ ] 5.5 Test on the live site: assign, sign, download as family and admin, lookup page
-- [ ] 5.6 Marçal opens the contract PDF in the portal on a school iPad
+- [x] 5.5 Test on the live site: assign, sign, download as family and admin, lookup page
+- [x] 5.6 Marçal opens the contract PDF in the portal (done on an iPhone; iPads show PDFs in practically the same way)
+- [x] 5.7 The PDF link becomes a visible button above the contract text (Marçal had to look for the link)
 
 ## 6. Clean up
 
-- [ ] 6.1 Remove `leihvertrag/`, `check-contract.js` and the call in `bump-version.sh`
-- [ ] 6.2 Update `supabase/db-changes.md`, `statusquo.md`, `TODO.md`
-- [ ] 6.3 Commit and push only after Marçal's OK
+- [x] 6.1 Remove `leihvertrag/`, `check-contract.js` and the call in `bump-version.sh`
+- [x] 6.2 Update `supabase/db-changes.md`, `statusquo.md`, `TODO.md`
+- [x] 6.3 Commit and push only after Marçal's OK

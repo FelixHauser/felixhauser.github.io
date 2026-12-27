@@ -257,9 +257,11 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 
 **SQL (in this order):**
 1. `supabase/contract-versions.sql` — table `contract_versions` (text, PDF as base64, positions of signature and parent's name), access rules (everybody with a login reads published versions, only admins see the draft and write), trigger `guard_contract_version`: published versions cannot be changed or deleted, by nobody. Check: four lines "OK" (seen by Marçal).
-2. Version 2.1_2025 published from the local page; text and PDF have the same SHA-256 fingerprints as the files in `leihvertrag/2.1_2025/`.
+2. Version 2.1_2025 published from the local page; text and PDF have the same SHA-256 fingerprints as the files in `leihvertrag/2.1_2025/` (folder removed afterwards; still in the git history, commit `2e22893`).
 3. `supabase/contract-versions-signing.sql` — `guard_portal_terms()` accepts only the current version or one replaced less than 24 hours ago. `portal-access.sql` contains the same function. Check: two lines "OK" (seen by Marçal).
 
-**Rollback:** the function without the version check is at the end of the second file. The table can stay.
+**Tested (2026-12-27):** on the live site with the test iPad `ZZTESTMY50RMJV` (sign, download as family and admin, earlier family from the history, Lehrkräfte page, unknown version refused); PDF opened on an iPhone by Marçal.
+
+**Rollback:** the function without the version check is at the end of the second file. The table can stay. The pages before this change need the folder `leihvertrag/` from the git history.
 
 **Emergency only:** to correct a published version by hand, the trigger has to be switched off in the SQL Editor (command in the first file). Never do this once a family has signed the version.

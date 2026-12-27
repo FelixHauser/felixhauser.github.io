@@ -19,6 +19,13 @@ Each version SHALL be stored once in the database with its text, its fillable PD
 - **THEN** its text and PDF are identical to the previous files
 - **AND** contracts signed before can be downloaded as before
 
+### Requirement: Families find the blank PDF
+The Leihvertrag dialog of the portal SHALL show a button above the contract text that opens the blank PDF of the current version, in the chosen language. Signing SHALL also work if the PDF cannot be loaded.
+
+#### Scenario: On a phone
+- **WHEN** a family opens the Leihvertrag on a phone
+- **THEN** the button "Vertrag als PDF ansehen" is visible without scrolling
+
 ### Requirement: Who may read contract versions
 Every signed-in user SHALL be able to read published versions. Only admins SHALL be able to read or change a draft. Without a login nothing SHALL be readable.
 

@@ -1,4 +1,4 @@
-// Turns the text file of a Leihvertrag version (vertrag.md) into HTML for the screen.
+// Turns the text of a Leihvertrag version into HTML for the screen.
 //
 // Supported, one block per paragraph (blocks are separated by an empty line):
 //   # Title        ## Section        - list item        (1) numbered point        plain text

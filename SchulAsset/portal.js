@@ -377,7 +377,7 @@ async function loadContract() {
   _shownContract = contract;
   btn.disabled   = false;
 
-  // The link to the blank PDF appears as soon as the file is there. Signing works without it.
+  // The button for the blank PDF appears as soon as the file is there. Signing works without it.
   const linkEl = document.getElementById('terms-pdf-link');
   linkEl.hidden = true;
   try {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SchulAsset — Schülerportal</title>
-  <link rel="stylesheet" href="portal.css?v=20261227-5">
+  <link rel="stylesheet" href="portal.css?v=20261227-6">
 </head>
 <body>
 
@@ -56,12 +56,13 @@
         <button class="modal-close" onclick="closeModal('terms-modal')">✕</button>
       </div>
       <div class="modal-body">
+        <!-- Version and blank PDF, above the text so that nobody has to look for the button -->
+        <div class="terms-meta" id="terms-meta" hidden>
+          <span id="terms-version"></span>
+          <a id="terms-pdf-link" class="v2-btn-secondary" target="_blank" rel="noopener" hidden data-i18n="portal.leihvertrag.openPdf">Vertrag als PDF ansehen</a>
+        </div>
         <!-- Full contract text of the current version, filled by loadContract() in portal.js -->
         <div class="terms-text" id="terms-text" tabindex="0"></div>
-        <p class="terms-meta" id="terms-meta" hidden>
-          <span id="terms-version"></span> ·
-          <a id="terms-pdf-link" target="_blank" rel="noopener" data-i18n="portal.leihvertrag.openPdf">Vertrag als PDF ansehen</a>
-        </p>
         <div id="terms-load-error" class="error-msg" role="alert" hidden></div>
 
         <!-- Optional guardian data — only if different from the pupil -->
@@ -272,15 +273,15 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
   <script src="https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-  <script src="school-config.js?v=20261227-5"></script>
-  <script src="supabase-client.js?v=20261227-5"></script>
-  <script src="follow-up-writes.js?v=20261227-5"></script>
-  <script src="translations.js?v=20261227-5"></script>
-  <script src="escape-html.js?v=20261227-5"></script>
-  <script src="contracts.js?v=20261227-5"></script>
-  <script src="contract-text.js?v=20261227-5"></script>
-  <script src="doc-generator.js?v=20261227-5"></script>
-  <script src="portal.js?v=20261227-5"></script>
+  <script src="school-config.js?v=20261227-6"></script>
+  <script src="supabase-client.js?v=20261227-6"></script>
+  <script src="follow-up-writes.js?v=20261227-6"></script>
+  <script src="translations.js?v=20261227-6"></script>
+  <script src="escape-html.js?v=20261227-6"></script>
+  <script src="contracts.js?v=20261227-6"></script>
+  <script src="contract-text.js?v=20261227-6"></script>
+  <script src="doc-generator.js?v=20261227-6"></script>
+  <script src="portal.js?v=20261227-6"></script>
   <script>
     applyTranslations();
     initPortal();

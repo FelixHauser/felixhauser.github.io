@@ -501,7 +501,20 @@ body {
 .terms-point { display: flex; gap: 0.5rem; }
 .terms-point span:first-child { flex: 0 0 1.9rem; }
 
-.terms-meta { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.6rem; }
+.terms-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.8rem;
+}
+.terms-meta a { text-decoration: none; }
+/* "display" above would otherwise win against the attribute "hidden" */
+.terms-meta[hidden],
+.terms-meta a[hidden] { display: none; }
 
 /* =========================================================
    Form elements (inside modals)
