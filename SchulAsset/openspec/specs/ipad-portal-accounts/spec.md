@@ -3,9 +3,7 @@
 ## Purpose
 
 Creating or resetting the portal login account of an iPad (Edge Function `create-ipad-account`) works regardless of how many portal accounts exist, and failures are reported to the caller.
-
 ## Requirements
-
 ### Requirement: Portal account creation does not depend on account count
 The `create-ipad-account` function SHALL create a new portal account, or reset the password of the existing one, for any number of existing portal accounts, including more than 1000.
 
@@ -27,3 +25,15 @@ The function SHALL return an error response when account creation fails for a re
 #### Scenario: Other creation failure
 - **WHEN** account creation fails for a reason other than the email already existing
 - **THEN** the function responds with status 500 and the error message
+
+### Requirement: Portal logins only for iPads of the own school
+Creating a portal login or setting its password SHALL only be possible for an iPad of the calling admin's school. The login SHALL belong to the school of the iPad.
+
+#### Scenario: Serial number of another school
+- **WHEN** an admin sends the serial number of an iPad of another school
+- **THEN** the request is refused, and the password of that family stays unchanged
+
+#### Scenario: Unknown serial number
+- **WHEN** an admin sends a serial number that does not exist
+- **THEN** no login is created
+

@@ -3,7 +3,6 @@
 ## Purpose
 
 The database side of the teacher lookup: the read-only role `teacher`, which has no access to any table, and the two functions `lookup_ipad` and `lookup_ipad_details` through which it reads exactly one iPad at a time. Callable by `teacher` and `admin` only.
-
 ## Requirements
 ### Requirement: The teacher role exists and is read-only
 The `user_roles` table SHALL allow the role `teacher`. This role SHALL have no read or write policy on any table, so it cannot read or change table data directly.
@@ -67,3 +66,11 @@ Every change made by hand in Supabase for this feature (role value, functions, g
 #### Scenario: Log entry
 - **WHEN** the change is finished
 - **THEN** `supabase/db-changes.md` contains the SQL and the account creation steps
+
+### Requirement: The lookup finds only iPads of the own school
+Both lookup functions SHALL return only iPads and documents of the caller's school. An iPad of another school SHALL be answered like an unknown serial number.
+
+#### Scenario: iPad of another school
+- **WHEN** a Lehrkraft enters the serial number of an iPad of another school
+- **THEN** the page says that no iPad was found
+

@@ -69,7 +69,7 @@ A staff file SHALL have a header line with the columns `first_name`, `last_name`
 - **THEN** the later row is listed as invalid and not imported
 
 ### Requirement: Kürzel is unique
-The Kürzel of a staff member SHALL be unique (ignoring case), enforced by the database, and every place that creates or edits a staff member SHALL show a clear message when the Kürzel is already taken.
+The Kürzel of a staff member SHALL be unique within the school (ignoring case), enforced by the database, and every place that creates or edits a staff member SHALL show a clear message when the Kürzel is already taken.
 
 #### Scenario: New teacher with a taken Kürzel
 - **WHEN** an admin creates a teacher with a Kürzel that already exists, in any letter case
@@ -78,6 +78,10 @@ The Kürzel of a staff member SHALL be unique (ignoring case), enforced by the d
 #### Scenario: Editing to a taken Kürzel
 - **WHEN** an admin changes a teacher's Kürzel to one used by another teacher
 - **THEN** the change is rejected with the same message
+
+#### Scenario: Same Kürzel at another school
+- **WHEN** an admin creates a teacher with a Kürzel that only exists at another school
+- **THEN** the teacher is created
 
 ### Requirement: Preview, import and result for pupils and staff
 Before any record is written the dialog SHALL show counts of new, already existing, duplicate-in-file and invalid rows with a reason per problem row. On confirmation the new rows SHALL be created in chunks and a summary SHALL be shown; if a write fails the import stops and shows how many records were saved.

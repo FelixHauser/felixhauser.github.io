@@ -20,11 +20,15 @@ The system SHALL provide an Edge Function `manage-staff-account` that lists, loc
 - **THEN** it is refused as a whole
 
 ### Requirement: Only teacher and admin logins
-The function SHALL act only on logins that have the role `teacher` or `admin`. It SHALL refuse every address ending in `@schulasset.local` and every login without such a role, so iPad portal logins can never be changed by it.
+The function SHALL act only on logins of the calling admin's school that have the role `teacher` or `admin`. A login of another school SHALL be answered like one that does not exist. It SHALL refuse every address ending in `@schulasset.local` and every login without such a role, so iPad portal logins can never be changed by it.
 
 #### Scenario: Portal login
 - **WHEN** an id of an iPad portal login is sent
 - **THEN** the entry is refused and the account is unchanged
+
+#### Scenario: Login of another school
+- **WHEN** an admin sends the id of a login of another school
+- **THEN** the entry is refused, the login is unchanged and nothing about it is revealed
 
 ### Requirement: Locking is reversible and separate from deleting
 Locking a login SHALL prevent the person from signing in without removing anything, and unlocking SHALL restore the access. Deleting SHALL remove the login for good. Locking and deleting SHALL be separate actions in the interface.
@@ -45,7 +49,7 @@ Deleting the login of a Lehrkraft SHALL remove the login and its role, SHALL cle
 - **THEN** the Lehrkraft page shows "kein Zugang" and "Zugang einrichten" is offered again
 
 ### Requirement: Safety rules on the server
-The function SHALL refuse to lock or delete the login of the calling admin, and SHALL refuse any lock or delete that would leave no active admin, counting all entries of the call together. Setting a new password for one's own login SHALL be allowed.
+The function SHALL refuse to lock or delete the login of the calling admin, and SHALL refuse any lock or delete that would leave the school without an active admin, counting all entries of the call together. Setting a new password for one's own login SHALL be allowed.
 
 #### Scenario: Own login
 - **WHEN** an admin tries to lock or delete their own login
@@ -55,6 +59,10 @@ The function SHALL refuse to lock or delete the login of the calling admin, and 
 - **WHEN** an admin tries to lock the only other active admin while being the one to be removed in the same call
 - **THEN** the entries that would leave no active admin are refused
 
+#### Scenario: Admins of another school do not count
+- **WHEN** a school has one active admin and another school has several
+- **THEN** the login of that one admin cannot be locked or deleted
+
 ### Requirement: Admin sets a new password
 An admin SHALL be able to set a new password for a teacher or admin login. The new password SHALL be 12 random characters, shown once to the admin, and SHALL NOT be stored or logged.
 
@@ -63,7 +71,7 @@ An admin SHALL be able to set a new password for a teacher or admin login. The n
 - **THEN** the password is shown once, the old password no longer works and the new one does
 
 ### Requirement: Listing logins
-The function SHALL return the teacher and admin logins with e-mail, role, whether locked and the last sign-in, and SHALL NOT return iPad portal logins or any password data.
+The function SHALL return the teacher and admin logins of the calling admin's school with e-mail, role, whether locked and the last sign-in, and SHALL NOT return iPad portal logins or any password data.
 
 #### Scenario: List
 - **WHEN** an admin opens a page that shows logins
