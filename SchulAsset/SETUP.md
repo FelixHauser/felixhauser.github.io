@@ -73,7 +73,7 @@ In Worten: erst die Datenbank, dann die Einstellungen und Funktionen, dann die e
 
 ### Checkliste: Das brauchen Sie
 
-- [ ] Die **Projektdateien** von SchulAsset (dieser Ordner)
+- [ ] Die **Projektdateien** von SchulAsset (dieser Ordner, für andere Schulen als ZIP-Datei)
 - [ ] Ein **Konto bei Supabase**, am besten eines der Schule oder des Schulträgers und nicht das einer einzelnen Person
 - [ ] **Webspace mit HTTPS** und Zugang zum Hochladen (SFTP, FTP oder Dateimanager)
 - [ ] Die **Internetadresse**, unter der SchulAsset laufen soll. Sie steht auf den gedruckten Zugangskarten und sollte sich danach nicht mehr ändern.
@@ -301,6 +301,8 @@ Diesen Teil erledigt am besten der erste Admin selbst.
 ### 3.2 Angaben zur Schule
 
 Tragen Sie unter **Verwaltung → Angaben zur Schule** Namen, Adresse, Schulträger, Logo, Aufbewahrungszeit, Datenschutzerklärung und Impressum ein und speichern Sie. Die Aufbewahrungszeit für alte Daten (voreingestellt: 5 Jahre) legt die Schule mit ihrem Datenschutzbeauftragten fest.
+
+Schreiben Sie in die Adresse auch Postleitzahl und Ort. Der Ort steht in der Schaden- und der Verlustmeldung vor dem Datum, der Schulträger in der Schadenmeldung.
 
 *Warum:* Diese Angaben erscheinen in Dokumenten, auf den Zugangskarten und im Portal der Familien. Ohne eigene Texte zeigen Datenschutz und Impressum einen Platzhalter, der rechtlich nicht gültig ist.
 
@@ -538,8 +540,6 @@ Mehrere Schulen können dieselbe Installation nutzen. Jede sieht nur ihre eigene
 4. Prüfen Sie, ob Absender ([1.5](#15-mailserver-eintragen)) und Logo der Anmeldeseite ([2.2](#22-logo-der-anmeldeseite)) neutral sind.
 
 *Prüfen:* Der neue Admin sieht keine iPads und Personen der anderen Schule.
-
-**Bekannte Grenze:** Im Formular der Schadensmeldung (`document_templates/Schadensmeldung_fillable.pdf`) steht fest „Stadt Marl“. Für einen anderen Schulträger muss dieses PDF angepasst werden. Die Namen der Formularfelder müssen dabei gleich bleiben.
 
 ### 5.5 Einziger Admin hat das Handy verloren
 

@@ -75,7 +75,7 @@ In words: first the database, then the settings and functions, then the first sc
 
 ### Checklist: what you need
 
-- [ ] The **project files** of SchulAsset (this folder)
+- [ ] The **project files** of SchulAsset (this folder, for other schools as a ZIP file)
 - [ ] A **Supabase account**, preferably one of the school or the school authority and not of a single person
 - [ ] **Web space with HTTPS** and access for uploading (SFTP, FTP or file manager)
 - [ ] The **web address** for SchulAsset. It is printed on the access cards and should not change afterwards.
@@ -303,6 +303,8 @@ It is best if the first admin does this part.
 ### 3.2 School details
 
 Under **Verwaltung → Angaben zur Schule** (administration → school details), enter the names, address, school authority, logo, retention period, privacy policy and legal notice, and save. The school decides together with its data protection officer how long old data is kept (default: 5 years).
+
+Include the postal code and the town in the address. The town appears before the date in the damage report and the loss report, the school authority in the damage report.
 
 *Why:* These details appear in documents, on the access cards and in the families' portal. Without texts of your own, the privacy policy and the legal notice show a placeholder that is not legally valid.
 
@@ -540,8 +542,6 @@ Several schools can use the same installation. Each one sees only its own data.
 4. Check that the sender ([1.5](#15-enter-the-mail-server)) and the logo of the sign-in page ([2.2](#22-logo-of-the-sign-in-page)) are neutral.
 
 *Check:* The new admin sees no iPads and no people of the other school.
-
-**Known limit:** the damage report form (`document_templates/Schadensmeldung_fillable.pdf`) has "Stadt Marl" printed in it. For another school authority this PDF has to be adapted. The names of the form fields must stay the same.
 
 ### 5.5 The only admin has lost the phone
 

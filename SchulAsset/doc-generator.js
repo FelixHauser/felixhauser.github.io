@@ -244,10 +244,25 @@ async function makeSchadenmeldungPdf(data) {
   const { pdfDoc, form, font, hasLetter } = await _openTemplate('document_templates/Schadensmeldung_fillable.pdf');
   data = _pdfData(data, hasLetter);
 
-  // The school is not a form field: written into the grey box behind "Schule:".
-  const school = _pdfText(schoolShortName(await loadSchool()), hasLetter);
-  pdfDoc.getPages()[0].drawText(school,
-    { x: 116.3, y: 686.6, font, size: Math.min(11, 11 * 243 / font.widthOfTextAtSize(school, 11)) });   // smaller if too long
+  // The school, its Schulträger and its town are not form fields: written onto the page.
+  const own  = await loadSchool();
+  const page = pdfDoc.getPages()[0];
+  const sizeFor = (text, width) => Math.min(11, 11 * width / font.widthOfTextAtSize(text, 11));   // smaller if too long
+  // right = where the text ends
+  const drawRight = (text, right, y, size) => page.drawText(text, { x: right - font.widthOfTextAtSize(text, size), y, font, size });
+
+  const school = _pdfText(schoolShortName(own), hasLetter);        // grey box behind "Schule:"
+  page.drawText(school, { x: 116.3, y: 686.6, font, size: sizeFor(school, 243) });
+
+  const authority = _pdfText(own.authority || '', hasLetter);      // above "Schule:", a long name above the box
+  if (authority) {
+    const size = sizeFor(authority, 80);
+    if (size >= 8) drawRight(authority, 106, 699.4, size);
+    else           page.drawText(authority, { x: 51.6, y: 719.5, font, size: sizeFor(authority, 500) });
+  }
+
+  const town = _pdfText(schoolTown(own), hasLetter);               // before the date
+  if (town) drawRight(`${town},`, 475.8, 686.6, sizeFor(`${town},`, 105));
 
   const guardian = [
     [data.erz_first_name, data.erz_last_name].filter(Boolean).join(' '),
@@ -288,7 +303,7 @@ function _drawVerlustmeldung(doc, data) {
   doc.setFont('LiberationSans', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(100, 100, 100);
-  doc.text(`Marl, ${_d(data.filed_at)}`, 190, 20, { align: 'right' });
+  doc.text([doc.school.town, _d(data.filed_at)].filter(Boolean).join(', '), 190, 38, { align: 'right' });
 
   y = _section(doc, 'Gerät', y);
   y = _field(doc, 'Geräteart', 'iPad', 20, y);
@@ -369,7 +384,7 @@ async function _createPdf() {
   const letters = doc.getFont().metadata;
   doc.hasLetter = code => letters.characterToGlyph(code) > 0;
   doc.school    = _pdfData({ name: school.name.toLocaleUpperCase('de-DE'),
-    address: (school.address || '').split('\n').join(' · ') }, doc.hasLetter);   // for _drawHeader()
+    address: (school.address || '').split('\n').join(' · '), town: schoolTown(school) }, doc.hasLetter);   // for _drawHeader()
   return doc;
 }
 

@@ -15,7 +15,7 @@ const SCHOOL_LOGO_MAX     = 400000;   // letters of the stored picture, about 29
 const SCHOOL_FIELDS = [
   ['name',       'Name (lang)', 'Steht über den Protokollen und auf der gedruckten Karte mit den Zugangsdaten.', 120],
   ['short_name', 'Name (kurz)', 'Steht im Leihvertrag und in der Schadenmeldung. Schon unterschriebene Verträge behalten ihren Namen.', 120],
-  ['authority',  'Schulträger', 'Eigentümer der iPads, zum Beispiel „Stadt Marl“.', 120],
+  ['authority',  'Schulträger', 'Eigentümer der iPads, zum Beispiel „Stadt Marl“. Steht in der Schadenmeldung.', 120],
 ];
 // The legal texts: [column, title, public page]
 const SCHOOL_TEXTS = [
@@ -65,6 +65,7 @@ async function renderSchool() {
         <label for="sc-address">Adresse</label>
         <textarea id="sc-address" rows="3" maxlength="300" placeholder="Straße und Hausnummer&#10;PLZ und Ort"
                   oninput="schoolChanged('address', this.value)"></textarea>
+        <p class="panel-hint">Der Ort hinter der Postleitzahl steht in der Schaden- und der Verlustmeldung vor dem Datum.</p>
       </div>
       <div class="admin-form-group">
         <label for="sc-logo-file">Logo</label>

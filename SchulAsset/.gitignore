@@ -9,3 +9,6 @@ translation-review.csv
 /TODO.md
 /statusquo.md
 /testplan/
+
+# Package for another school (./make-package.sh)
+/package/

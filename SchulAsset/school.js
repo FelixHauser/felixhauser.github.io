@@ -31,6 +31,9 @@ function setSchool(row) {
 // The name for the Leihvertrag and the damage report. A new school may have only its long name.
 const schoolShortName = school => school.short_name || school.name;
 
+// The town of the school: the text after the postal code in its address, e.g. "Marl". Empty if there is none.
+const schoolTown = school => (school.address || '').match(/\b\d{5}[ \t]+([^\n,]+)/)?.[1].trim() || '';
+
 // Fills in the school on the page:
 //   <img data-school-logo hidden>   its logo, or the one of the landing page (hidden until known)
 //   [data-school-name]              its long name
