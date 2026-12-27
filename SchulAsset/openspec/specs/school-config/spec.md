@@ -91,3 +91,18 @@ The period set on the page "Schule" SHALL apply to former pupils, former Lehrkr�
 - **WHEN** an admin opens the page "Schule"
 - **THEN** the field says that it applies to all three
 
+### Requirement: Schultr채ger and town in the reports
+The Schadenmeldung SHALL show the Schultr채ger of the own school. The Schadenmeldung and the Verlustmeldung SHALL show the town from the school's address before the date. No document SHALL contain a fixed town or Schultr채ger. If one of them is not known, its place SHALL stay empty.
+
+#### Scenario: School in another town
+- **WHEN** a school with the Schultr채ger "Kreis Unna" and the address "Weg 2, 59423 Unna" creates both reports
+- **THEN** they show "Unna," before the date, the Schadenmeldung shows "Kreis Unna", and neither contains "Marl"
+
+#### Scenario: Long Schultr채ger
+- **WHEN** the name of the Schultr채ger does not fit beside the school's name
+- **THEN** it is shown completely and does not cover other text
+
+#### Scenario: Address without postal code
+- **WHEN** the address has no five-digit postal code
+- **THEN** both reports show only the date
+

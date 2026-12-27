@@ -12,4 +12,4 @@
 ## 3. Finish
 
 - [x] 3.1 Setup guides and PDF files, version number
-- [ ] 3.2 Commit and push only after Marçal's OK; look at a Schadensmeldung on the live site
+- [x] 3.2 Commit and push only after Marçal's OK; look at a Schadensmeldung on the live site
