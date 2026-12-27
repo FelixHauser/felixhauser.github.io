@@ -4,7 +4,8 @@
 --   teacher-lookup.sql (PART 1), which limits the lookup page to the own school.
 --   PART 1 makes the changes (all or nothing), PART 2 shows the check as the result.
 --   PART 3 (rollback) and PART 4 (adding a school) are commented out, so they do not run by accident.
--- Needs portal-access.sql and contract-versions.sql. Running it again is safe.
+-- Needs portal-access.sql and contract-versions.sql. Running it again is safe; run school-identity.sql afterwards,
+-- because this file resets who may read and change the table schools.
 -- Logged in supabase/db-changes.md.
 --
 -- How it works: the database takes the school from the login (user_roles.school_number) and enters it
@@ -257,7 +258,7 @@ SELECT 'functions looked at', CASE WHEN count(*) = 0 THEN 'OK' ELSE 'WRONG' END,
    AND p.proname NOT IN ('my_school', 'only_school', 'fill_school_from_login', 'fill_school_from_ipad', 'fill_school_of_login',
                          'check_same_school', 'lookup_ipad', 'lookup_ipad_details', 'portal_ipad_id', 'portal_assigned_since',
                          'portal_pupil_name', 'portal_document_time', 'portal_history_exists', 'handle_ipad_auth_user',
-                         'handle_uebergabe_accepted', 'rls_auto_enable')
+                         'handle_uebergabe_accepted', 'rls_auto_enable', 'school_legal_text', 'keep_school_name')
 UNION ALL
 SELECT 'nobody changes the schools',
        CASE WHEN has_table_privilege('anon', 'public.schools', 'SELECT')
@@ -310,3 +311,4 @@ ROLLBACK-END */
 --      INSERT INTO public.user_roles (user_id, role, school_number)
 --      SELECT id, 'admin', 999999 FROM auth.users WHERE email = 'first.admin@example.com';
 --    That admin creates all other logins of the school in the app.
+--    Logo, address and legal texts are set there, too: Verwaltung → Schule (school-identity.sql).

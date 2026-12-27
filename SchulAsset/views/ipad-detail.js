@@ -1281,6 +1281,16 @@ function _finishPasswordCard() {
   if (callback) callback();
 }
 
+// Prints the card only with the school on it.
+async function printAccessCard() {
+  try {
+    await loadSchool();
+    await showSchool();
+    await document.querySelector('.print-logo').decode().catch(() => {});   // the picture has to be there
+  } catch (e) { alert(e.message); return; }
+  window.print();
+}
+
 function _showPasswordCard(ipad, password, pupilName, onClose) {
   _passwordCardOnClose = onClose;
   const base    = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
@@ -1307,7 +1317,7 @@ function _showPasswordCard(ipad, password, pupilName, onClose) {
   `;
   document.getElementById('admin-modal-error').hidden = true;
   document.querySelector('.admin-modal-footer').innerHTML = `
-    <button class="btn-secondary" onclick="window.print()">🖨 Drucken</button>
+    <button class="btn-secondary" onclick="printAccessCard()">🖨 Drucken</button>
     <button class="btn-primary"   onclick="_finishPasswordCard()">Verstanden</button>
   `;
 

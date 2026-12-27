@@ -48,6 +48,7 @@ async function initAdmin() {
     return;
   }
 
+  showSchool();   // for the printed access card
   document.getElementById('user-email').textContent = session.user.email;
 
   // Route to the view matching the URL hash, or default to iPads.
@@ -69,6 +70,7 @@ const VIEW_RENDERERS = {
   admin:          () => renderAdminPanel(),
   admins:         () => renderAdmins(),
   contract:       () => renderContract(),
+  school:         () => renderSchool(),
   'ipad-detail':  () => renderIpadDetail(),
   'pupil-detail': () => renderPupilDetail(),
   'staff-detail': () => renderStaffDetail(),

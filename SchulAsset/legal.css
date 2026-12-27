@@ -116,3 +116,13 @@ body {
   margin-bottom: 1rem;
   font-weight: 600;
 }
+
+/* ---- Text of the school (legal.js) ---- */
+
+.legal-waiting #legal-content,
+.legal-waiting #placeholder-notice { visibility: hidden; }
+
+.legal-school  { font-weight: 600; margin-bottom: 1rem; }
+.legal-offline { color: var(--warn-text); margin-bottom: 1rem; }
+
+#legal-content .terms-point { display: flex; gap: 0.5rem; }

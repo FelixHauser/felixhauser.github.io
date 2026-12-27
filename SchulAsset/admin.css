@@ -27,6 +27,7 @@
 
 .print-logo       { width: 72px; height: 72px; object-fit: contain; margin-bottom: 6px; }
 .print-school     { font-size: 13px; font-weight: 700; margin: 0 0 4px; }
+.print-address    { font-size: 10px; margin: 0 0 4px; }
 .print-rule       { width: 100%; border: none; border-top: 1px solid #ccc; margin: 10px 0; }
 .print-title      { font-size: 16px; font-weight: 800; margin: 0 0 2px; }
 .print-name       { font-size: 14px; color: #444; margin: 0 0 12px; }
@@ -1509,8 +1510,8 @@ body {
 
 /* ---- Page "Leihvertrag" (views/contract.js) ---- */
 .panel-rows-below { margin-top: 0.75rem; }
-#ct-body .section-title { margin: 1.5rem 0 0.75rem; }
-#ct-body .section-title:first-child { margin-top: 0.5rem; }
+#ct-body .section-title, #sc-body .section-title { margin: 1.5rem 0 0.75rem; }
+#ct-body .section-title:first-child, #sc-body .section-title:first-child { margin-top: 0.5rem; }
 .ct-current { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.9rem 1rem; }
 .ct-current + .ct-current { border-top: 1px solid var(--border-light); }
 .ct-muted { color: var(--text-muted); font-size: 0.85rem; margin-left: 0.4rem; }
@@ -1527,7 +1528,7 @@ body {
 .ct-form { padding: 1.1rem; }
 .ct-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
 .ct-columns > * { min-width: 0; margin: 0; }
-#ct-text { height: 60vh; font-family: ui-monospace, Menlo, monospace; font-size: 0.82rem; line-height: 1.5; resize: vertical; }
+#ct-text { height: 60vh; resize: vertical; }
 .ct-preview { height: 60vh; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 1rem;
   font-size: 0.875rem; color: var(--text-secondary); line-height: 1.6; overflow-wrap: anywhere; background: #fff; }
 .ct-preview h3 { font-size: 1.05rem; color: var(--text-primary); margin-bottom: 0.4rem; }
@@ -1540,13 +1541,13 @@ body {
 .ct-missing, .ct-warning { color: var(--red-text); }
 .ct-warning { background: var(--red-bg); border-radius: 8px; padding: 0.5rem 0.8rem; margin: 0.4rem 0; font-size: 0.88rem; }
 .ct-ok { color: #15803d; margin: 0.4rem 0; font-size: 0.88rem; }
-#ct-body .btn-action-detail { background: #fff; color: var(--navy); border: 1.5px solid var(--border); border-radius: 8px;
+#ct-body .btn-action-detail, #sc-body .btn-action-detail { background: #fff; color: var(--navy); border: 1.5px solid var(--border); border-radius: 8px;
   padding: 0.6rem 1rem; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
-#ct-body .btn-action-detail:disabled { opacity: 0.5; cursor: default; }
+#ct-body .btn-action-detail:disabled, #sc-body .btn-action-detail:disabled { opacity: 0.5; cursor: default; }
 #ct-body .ct-danger { color: var(--red-text); }
 .ct-publish { border-top: 1px solid var(--border-light); margin-top: 1rem; padding-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.9rem; }
 .ct-publish label { flex: 1 1 260px; font-size: 0.9rem; }
-#ct-body .ct-publish-btn { background: var(--navy); color: #fff; }
+#ct-body .ct-publish-btn, #sc-body .ct-publish-btn { background: var(--navy); color: #fff; }
 @media (max-width: 800px) {
   .ct-columns { grid-template-columns: 1fr; }
   #ct-text, .ct-preview { height: 45vh; }
@@ -1580,3 +1581,16 @@ body {
 .panel-switch:checked        { background: #34C759; }
 .panel-switch:checked::after { transform: translateX(18px); }
 .panel-switch:focus-visible  { outline: 2px solid var(--navy); outline-offset: 2px; }
+
+/* ---- Page "Schule" ---- */
+.sc-logo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.sc-logo-row .btn-action-detail { margin-top: 0.6rem; }
+.sc-logo { width: 160px; height: 90px; object-fit: contain; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem; }
+.sc-text { height: 40vh; resize: vertical; }
+#sc-body .ct-preview { height: 40vh; }
+.sc-link { text-decoration: none; }
+.sc-save-bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.75rem;
+  margin-top: 1rem; padding: 0.75rem 1rem; background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; }
+.sc-save-bar > span { margin: 0 auto 0 0; }
+.sc-save-bar #sc-message { flex: 1 0 100%; }
+.sc-save-bar #sc-message:empty { display: none; }

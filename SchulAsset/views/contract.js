@@ -31,7 +31,7 @@ const CONTRACT_PLACES = [
 const CONTRACT_SAMPLE = {
   schueler:     'Muster, Mia',
   adresse:      'Musterstraße 1, 45768 Marl',
-  schule:       window.SCHOOL?.name || 'Martin Luther King Schule',
+  schule:       'Musterschule',   // replaced by the own school when the page opens
   seriennummer: 'ABCD1234EFGH',
   erziehungsberechtigte: '(Ihre Angaben unter dem Vertrag)',
 };
@@ -48,6 +48,8 @@ async function renderContract() {
       <h2>Leihvertrag</h2>
     </div>
     <div id="ct-body"><p class="loading-msg">Wird geladen…</p></div>`;
+
+  try { CONTRACT_SAMPLE.schule = schoolShortName(await loadSchool()); } catch { /* the sample name stays */ }
 
   const { data, error } = await supabase.from('contract_versions').select(CONTRACT_COLUMNS)
     .order('published_at', { ascending: false });

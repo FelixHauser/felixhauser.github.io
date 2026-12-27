@@ -96,7 +96,7 @@ async function _openTemplate(source) {
 // ── Leihvertrag ───────────────────────────────────────────────────
 // Template: the PDF of the version that was SIGNED, from the database (contracts.js).
 // Form field names (views/contract.js checks them before a version can be saved):
-//   last_name, first_name, address, school_name (hardcoded),
+//   last_name, first_name, address, school_name,
 //   erz_last_name, erz_first_name, erz_address,
 //   seriual_number (typo in the first PDF; serial_number works too), accepted_at,
 //   signature and guardian_name (optional, they only mark a place and are removed)
@@ -136,7 +136,8 @@ async function makeLeihvertragPdf(contract, terms, serialNumber, pupil) {
   form.getTextField('last_name').setText(text(pupil.last_name));
   form.getTextField('first_name').setText(text(pupil.first_name));
   form.getTextField('address').setText(text(pupil.address));
-  form.getTextField('school_name').setText(text(window.SCHOOL?.name || 'Martin Luther King Schule'));
+  // The name at the time of signing, saved with the signature. The preview of a draft has none.
+  form.getTextField('school_name').setText(text(terms.school_name || schoolShortName(await loadSchool())));
   form.getTextField('erz_last_name').setText(text(terms.erz_last_name));
   form.getTextField('erz_first_name').setText(text(terms.erz_first_name));
   form.getTextField('erz_address').setText(text(terms.erz_address));
@@ -237,6 +238,11 @@ function reportPdfData(row, serialNumber) {
 async function generateSchadenmeldung(data) {
   const { pdfDoc, form, font, hasLetter } = await _openTemplate('document_templates/Schadensmeldung_fillable.pdf');
   data = _pdfData(data, hasLetter);
+
+  // The school is not a form field: written into the grey box behind "Schule:".
+  const school = _pdfText(schoolShortName(await loadSchool()), hasLetter);
+  pdfDoc.getPages()[0].drawText(school,
+    { x: 116.3, y: 686.6, font, size: Math.min(11, 11 * 243 / font.widthOfTextAtSize(school, 11)) });   // smaller if too long
 
   const guardian = [
     [data.erz_first_name, data.erz_last_name].filter(Boolean).join(' '),
@@ -345,7 +351,7 @@ async function generateVerlustmeldung(data) {
 
 // New page with our font; doc.hasLetter(codePoint) tells whether the font contains a letter.
 async function _createPdf() {
-  const [regular, bold] = await Promise.all([_loadFont('Regular'), _loadFont('Bold')]);
+  const [regular, bold, school] = await Promise.all([_loadFont('Regular'), _loadFont('Bold'), loadSchool()]);
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
 
@@ -360,18 +366,29 @@ async function _createPdf() {
   doc.setFont('LiberationSans', 'normal');
   const letters = doc.getFont().metadata;
   doc.hasLetter = code => letters.characterToGlyph(code) > 0;
+  doc.school    = _pdfData({ name: school.name.toLocaleUpperCase('de-DE'),
+    address: (school.address || '').split('\n').join(' · ') }, doc.hasLetter);   // for _drawHeader()
   return doc;
+}
+
+// One line that never leaves the page: a long text gets a smaller font.
+function _fitText(doc, text, x, y, width) {
+  if (!text) return;
+  const size = doc.getFontSize();
+  doc.setFontSize(Math.min(size, size * width / doc.getTextWidth(text)));
+  doc.text(text, x, y);
+  doc.setFontSize(size);
 }
 
 function _drawHeader(doc, title) {
   doc.setFont('LiberationSans', 'bold');
   doc.setFontSize(10);
   doc.setTextColor(40, 40, 40);
-  doc.text('MARTIN-LUTHER-KING-SCHULE MARL', 20, 20);
+  _fitText(doc, doc.school.name, 20, 20, 170);
   doc.setFont('LiberationSans', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(100, 100, 100);
-  doc.text('Bochumer Str. 190 · 45772 Marl', 20, 25);
+  _fitText(doc, doc.school.address, 20, 25, 170);
   doc.setFont('LiberationSans', 'bold');
   doc.setFontSize(18);
   doc.setTextColor(30, 30, 30);

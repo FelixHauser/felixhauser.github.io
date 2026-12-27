@@ -91,28 +91,22 @@ const ADMIN_PANEL_SECTIONS = [
   },
   {
     title: 'Schule',
-    render: () => {
-      const s = window.SCHOOL || {};
-      return `
+    render: () => `
         <div class="detail-card">
-          <div class="detail-field"><span>Name</span><strong>${escapeHtml(s.name || '–')}</strong></div>
-          <div class="detail-field"><span>Name (lang)</span><strong>${escapeHtml(s.fullName || '–')}</strong></div>
-          <div class="detail-field"><span>Schulträger</span><strong>${escapeHtml(s.authority || '–')}</strong></div>
+          <div class="detail-field"><span>Name</span><strong id="panel-school-name">wird geladen…</strong></div>
           <div class="detail-field"><span>Logo</span>
-            <img src="${escapeHtml(s.logo || '')}" alt="" class="panel-logo-preview">
+            <img id="panel-school-logo" alt="" class="panel-logo-preview" hidden>
           </div>
           <div class="detail-field"><span>Leihvertrag</span>
             <span id="panel-contract">wird geladen…</span>
           </div>
         </div>
+        <p id="panel-school-missing" class="panel-hint" hidden></p>
         <div class="action-group-rows panel-rows-below">
+          ${_panelRow('Angaben zur Schule', "routeToHash('school')", 'Name, Adresse, Logo, Datenschutzerklärung und Impressum')}
           ${_panelRow('Leihvertrag verwalten', "routeToHash('contract')", 'Neue Version vorbereiten und veröffentlichen, frühere Versionen')}
-        </div>
-        <p class="panel-hint">Name, Schulträger und Logo stehen in der Datei <code>school-config.js</code>.
-          Zum Ändern die Datei bearbeiten bzw. die Logo-Datei ersetzen, dann
-          <code>./bump-version.sh</code> ausführen und hochladen.</p>`;
-    },
-    after: () => _showPanelContract(),
+        </div>`,
+    after: () => { _showPanelSchool(); _showPanelContract(); },
   },
   {
     title: 'Systemprüfung',
@@ -153,6 +147,31 @@ async function signOutEverywhere() {
   }
   localStorage.removeItem(ADMIN_SESSION_KEY);
   window.location.href = 'login.html';
+}
+
+// What the school has not entered yet, as a list of words.
+const _schoolMissing = school => [
+  !school.logo && 'Logo', !school.privacy_text && 'Datenschutzerklärung', !school.imprint_text && 'Impressum',
+].filter(Boolean);
+
+// Name and logo of the school, and what is still missing.
+async function _showPanelSchool() {
+  let school;
+  try { school = await loadSchoolRow(); } catch (e) {
+    const el = document.getElementById('panel-school-name');
+    if (el) el.textContent = 'nicht lesbar';
+    return;
+  }
+  const name = document.getElementById('panel-school-name');
+  if (!name) return;   // the admin went to another page meanwhile
+  name.textContent = school.name;
+  const logo = document.getElementById('panel-school-logo');
+  logo.src    = school.logo || LANDING_LOGO;
+  logo.hidden = false;
+  const missing = _schoolMissing(school);
+  const hint    = document.getElementById('panel-school-missing');
+  hint.hidden      = !missing.length;
+  hint.textContent = `Noch nicht eingetragen: ${missing.join(', ')}. Bis dahin erscheint, was für die Webseite allgemein eingerichtet ist.`;
 }
 
 // Version, date and blank PDF of the current Leihvertrag.
@@ -241,7 +260,8 @@ async function runSystemCheck() {
     ...functions.map(f => ({ id: 'fn-' + f, label: 'Funktion: ' + f })),
     { id: 'testdata', label: 'Testdaten (Seriennummer ZZ…)' },
     { id: 'contract', label: 'Leihvertrag' },
-    { id: 'logo',     label: 'Logo-Datei' },
+    { id: 'logo',     label: 'Logo der Anmeldeseite' },
+    { id: 'school',   label: 'Angaben zur Schule' },
     { id: 'version',  label: 'Dateiversion' },
   ];
   out.innerHTML = rows.map(r => `<div class="check-row check-pending" id="check-${escapeHtml(r.id)}"></div>`).join('');
@@ -287,14 +307,22 @@ async function runSystemCheck() {
   })());
 
   jobs.push((async () => {
-    const path = window.SCHOOL?.logo;
-    if (!path) return _checkRow('logo', 'Logo-Datei', 'error', 'kein Logo in school-config.js eingetragen');
     try {
-      const res = await fetch(path, { method: 'HEAD', cache: 'no-cache' });
-      if (res.ok) _checkRow('logo', 'Logo-Datei', 'ok', path);
-      else        _checkRow('logo', 'Logo-Datei', 'error', `„${path}“ nicht gefunden (Status ${res.status})`);
+      const res = await fetch(LANDING_LOGO, { method: 'HEAD', cache: 'no-cache' });
+      if (res.ok) _checkRow('logo', 'Logo der Anmeldeseite', 'ok', LANDING_LOGO);
+      else        _checkRow('logo', 'Logo der Anmeldeseite', 'error', `„${LANDING_LOGO}“ nicht gefunden (Status ${res.status})`);
     } catch (e) {
-      _checkRow('logo', 'Logo-Datei', 'error', `„${path}“ nicht ladbar (${e.message})`);
+      _checkRow('logo', 'Logo der Anmeldeseite', 'error', `„${LANDING_LOGO}“ nicht ladbar (${e.message})`);
+    }
+  })());
+
+  jobs.push((async () => {
+    try {
+      const missing = _schoolMissing(await loadSchoolRow());
+      if (missing.length) _checkRow('school', 'Angaben zur Schule', 'warn', `Es fehlt: ${missing.join(', ')}.`);
+      else                _checkRow('school', 'Angaben zur Schule', 'ok', 'Logo, Datenschutzerklärung und Impressum sind eingetragen');
+    } catch (e) {
+      _checkRow('school', 'Angaben zur Schule', 'error', 'nicht lesbar: ' + e.message);
     }
   })());
 

@@ -109,6 +109,7 @@ async function initLookup() {
     return;
   }
 
+  showSchool();   // logo
   document.getElementById('lookup-user').textContent = session.user.email;
 
   const input = document.getElementById('lookup-input');

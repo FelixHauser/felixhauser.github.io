@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SchulAsset — Schülerportal</title>
-  <link rel="stylesheet" href="portal.css?v=20261227-9">
+  <link rel="stylesheet" href="portal.css?v=20261227-10">
 </head>
 <body>
 
   <!-- Header -->
   <header class="portal-header">
-    <img src="school_logo.png" data-school-logo class="portal-logo" alt="Martin-Luther-King-Schule">
+    <img data-school-logo hidden class="portal-logo" alt="">
     <div class="header-right">
       <div class="lang-switcher">
         <button class="lang-btn" data-lang="de" onclick="setLang('de')">DE</button>
@@ -27,11 +27,11 @@
   </main>
 
   <!-- Legal links — static, outside #portal-content so portal.js re-renders never remove them.
-       Pages are German only; labels follow the UI language. -->
+       Pages are German only; labels follow the UI language. school.js adds the school number. -->
   <footer class="legal-footer">
-    <a href="datenschutz.html" data-i18n="legal.footerDatenschutz">Datenschutz</a>
+    <a href="datenschutz.html" data-school-link data-i18n="legal.footerDatenschutz">Datenschutz</a>
     <span aria-hidden="true">·</span>
-    <a href="impressum.html" data-i18n="legal.footerImpressum">Impressum</a>
+    <a href="impressum.html" data-school-link data-i18n="legal.footerImpressum">Impressum</a>
   </footer>
 
   <!-- ── iPad info modal ── -->
@@ -273,15 +273,16 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
   <script src="https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-  <script src="school-config.js?v=20261227-9"></script>
-  <script src="supabase-client.js?v=20261227-9"></script>
-  <script src="follow-up-writes.js?v=20261227-9"></script>
-  <script src="translations.js?v=20261227-9"></script>
-  <script src="escape-html.js?v=20261227-9"></script>
-  <script src="contracts.js?v=20261227-9"></script>
-  <script src="contract-text.js?v=20261227-9"></script>
-  <script src="doc-generator.js?v=20261227-9"></script>
-  <script src="portal.js?v=20261227-9"></script>
+  <script src="supabase-config.js?v=20261227-10"></script>
+  <script src="supabase-client.js?v=20261227-10"></script>
+  <script src="school.js?v=20261227-10"></script>
+  <script src="follow-up-writes.js?v=20261227-10"></script>
+  <script src="translations.js?v=20261227-10"></script>
+  <script src="escape-html.js?v=20261227-10"></script>
+  <script src="contracts.js?v=20261227-10"></script>
+  <script src="contract-text.js?v=20261227-10"></script>
+  <script src="doc-generator.js?v=20261227-10"></script>
+  <script src="portal.js?v=20261227-10"></script>
   <script>
     applyTranslations();
     initPortal();

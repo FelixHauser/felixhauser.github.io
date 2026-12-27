@@ -11,24 +11,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Impressum — SchulAsset</title>
-  <link rel="stylesheet" href="legal.css?v=20261227-9">
+  <link rel="stylesheet" href="legal.css?v=20261227-10">
 </head>
 <body>
 
   <header class="legal-header">
-    <img src="school_logo.png" class="legal-logo" alt="Martin-Luther-King-Schule">
+    <img src="schulasset_logo.png" class="legal-logo" alt="">
     <button type="button" class="legal-back" id="legal-back">← Zurück</button>
   </header>
 
-  <div class="legal-page">
+  <div class="legal-page" data-text="imprint">
     <h1>Impressum</h1>
+    <p id="legal-school" class="legal-school" hidden></p>
+    <p id="legal-offline" class="legal-offline" hidden>Der Text der Schule konnte nicht geladen werden. Hier steht der allgemeine Text.</p>
 
     <div id="placeholder-notice">
       Platzhalter — dieser Text ist rechtlich nicht gültig. Das endgültige Impressum wird von der Schule bereitgestellt.
     </div>
 
     <main id="legal-content">
-      <!-- PLACEHOLDER: replace with text supplied by the school -->
+      <!-- PLACEHOLDER: general text of the website, shown if there is no text of the school.
+           Schools write their own in the app: Verwaltung → Schule. -->
       <h2>Angaben gemäß § 5 DDG</h2>
       <p>Hier folgen Name und Anschrift des Anbieters (Schule bzw. Schulträger).</p>
 
@@ -54,5 +57,9 @@
     });
   </script>
 
+  <script src="supabase-config.js?v=20261227-10"></script>
+  <script src="escape-html.js?v=20261227-10"></script>
+  <script src="contract-text.js?v=20261227-10"></script>
+  <script src="legal.js?v=20261227-10"></script>
 </body>
 </html>

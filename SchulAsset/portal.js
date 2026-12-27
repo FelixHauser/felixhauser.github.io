@@ -76,6 +76,8 @@ async function initPortal() {
     return;
   }
 
+  showSchool();   // logo and legal links; the page does not wait for it
+
   // Supabase lowercases emails, so uppercase to match serial numbers in DB.
   const sn = session.user.email.split('@')[0].toUpperCase();
 
@@ -102,7 +104,7 @@ async function initPortal() {
   // Fetch terms acceptance (includes guardian fields and signature).
   const { data: termsRow } = await supabase
     .from('terms_acceptance')
-    .select('accepted_at, terms_version, pupil_first_name, pupil_last_name, pupil_address, erz_first_name, erz_last_name, erz_address, signature_url')
+    .select('accepted_at, terms_version, school_name, pupil_first_name, pupil_last_name, pupil_address, erz_first_name, erz_last_name, erz_address, signature_url')
     .eq('ipad_id', ipad.id)
     .is('invalidated_at', null)
     .order('accepted_at', { ascending: false })
@@ -355,11 +357,12 @@ async function loadContract() {
 
   try {
     contract = await loadCurrentContract();
-    const pupil = _ipad.pupils || {};
+    const school = await loadSchool();
+    const pupil  = _ipad.pupils || {};
     textEl.innerHTML = contractTextToHtml(contract.body_text, {
       schueler:     [pupil.last_name, pupil.first_name].filter(Boolean).join(', ') || '—',
       adresse:      pupil.address || '—',
-      schule:       window.SCHOOL?.name || '—',
+      schule:       schoolShortName(school),
       seriennummer: _ipad.serial_number,
       erziehungsberechtigte: '(Ihre Angaben unter dem Vertrag)',   // the contract is German only
     });
