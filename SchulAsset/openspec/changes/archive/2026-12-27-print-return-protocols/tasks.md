@@ -18,4 +18,4 @@
 - [x] 4.1 Update `statusquo.md` and `TODO.md`
 - [x] 4.2 Run `./bump-version.sh`
 - [x] 4.3 Commit and push only after Marçal's OK
-- [ ] 4.4 Marçal prints the test protocols of 2026-12-27 on the live site
+- [x] 4.4 Marçal checks the PDF with the test returns of 2026-12-27 — done on the local server with the real database; the print on paper is noted in `TODO.md`
