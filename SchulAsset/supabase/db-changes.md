@@ -321,3 +321,13 @@ ALTER TABLE public.rueckgabeprotokoll DROP COLUMN pupil_id, DROP COLUMN missing_
 **Not taken over:** the function `rls_auto_enable()` and its event trigger `ensure_rls`. Supabase makes them itself in some projects; `schema.sql` switches on row level security for every table anyway.
 
 **Seen, left as it is:** `anon` and `authenticated` have the right `MAINTAIN` on most tables (given by Supabase, cannot be used through the API); `ipads.portal_password_hash` is not used; `ipads.serial_number` has two unique indexes; `handle_ipad_auth_user()` and `handle_uebergabe_accepted()` have no fixed `search_path`.
+
+## 2026-12-27 — new API keys in the Edge Functions, old keys switched off (no SQL)
+
+**Why:** OpenSpec change `new-api-keys`. Supabase ends the keys `anon` and `service_role` in early 2027. The three functions now read `SUPABASE_PUBLISHABLE_KEYS` and `SUPABASE_SECRET_KEYS` (key named `default`).
+
+**Done:** all three functions deployed; then Studio → Project Settings → API Keys → "View legacy API keys" → "Disable JWT-based API keys".
+
+**Tested on the live project:** creating and managing logins with made-up accounts, before and after switching off (37 checks).
+
+**Rollback:** enable the old keys on the same page; only then deploy the previous functions (`git show 2436ecd:SchulAsset/supabase/functions/<name>/index.ts`).

@@ -118,6 +118,16 @@ async function createOne(adminClient: any, entry: Entry, school: number): Promis
   return { email, password }
 }
 
+// Reads a key that Supabase provides to every function: a JSON object with the keys by name, the first
+// one is called "default" (Settings → API Keys). The old keys `anon` / `service_role` end in 2027 and are
+// not used any more. The message names only the variable, never the value.
+function readKey(variable: string): string {
+  let key
+  try { key = JSON.parse(Deno.env.get(variable) ?? '')?.default } catch { /* reported below */ }
+  if (!key) throw new Error(`Key "default" is missing in ${variable}`)
+  return key
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: CORS_HEADERS })
@@ -125,8 +135,8 @@ Deno.serve(async (req) => {
 
   try {
     const supabaseUrl    = Deno.env.get('SUPABASE_URL')!
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    const anonKey        = Deno.env.get('SUPABASE_ANON_KEY')!
+    const secretKey      = readKey('SUPABASE_SECRET_KEYS')        // full rights: only on the server
+    const publishableKey = readKey('SUPABASE_PUBLISHABLE_KEYS')
     const authHeader     = req.headers.get('Authorization')
 
     if (!authHeader) {
@@ -134,7 +144,7 @@ Deno.serve(async (req) => {
     }
 
     // The caller must be a logged-in admin (checked with the caller's own token).
-    const callerClient = createClient(supabaseUrl, anonKey, {
+    const callerClient = createClient(supabaseUrl, publishableKey, {
       global: { headers: { Authorization: authHeader } },
     })
     const { data: { user }, error: userError } = await callerClient.auth.getUser()
@@ -163,7 +173,7 @@ Deno.serve(async (req) => {
       return json({ error: `accounts must contain 1 to ${MAX_ENTRIES} entries` }, 400)
     }
 
-    const adminClient = createClient(supabaseUrl, serviceRoleKey)
+    const adminClient = createClient(supabaseUrl, secretKey)
 
     // One after the other: simple, and a batch of 25 takes only a few seconds.
     const results: Result[] = []
