@@ -204,7 +204,7 @@ Alle Einstellungen liegen links unter **Authentication**. Speichern Sie auf jede
 | Password | Passwort des Postfachs oder App-Passwort |
 
 3. Speichern Sie.
-4. Öffnen Sie **Authentication → Emails → Templates → Reset Password**. Dort steht ein englischer Standardtext. Ersetzen Sie ihn durch den Text aus `supabase/email-reset-password.html` (alles unter dem Kommentar; der Betreff steht im Kommentar) und speichern Sie. Der Platzhalter `{{ .ConfirmationURL }}` muss im Text bleiben.
+4. Öffnen Sie **Authentication → Emails → Templates → Reset Password**. Dort steht ein englischer Standardtext. Ersetzen Sie ihn durch den Text aus [`supabase/email-reset-password.html`](supabase/email-reset-password.html) (alles unter dem Kommentar; der Betreff steht im Kommentar) und speichern Sie. Der Platzhalter `{{ .ConfirmationURL }}` muss im Text bleiben.
 
 *Warum:* SchulAsset verschickt nur eine Art von E-Mail: den Link nach „Passwort vergessen?“ an Lehrkräfte und Admins. Ohne eigenen Mailserver schickt Supabase E-Mails nur an Mitglieder des Supabase-Teams und höchstens zwei pro Stunde. Das gilt in jedem Tarif.
 
@@ -365,7 +365,7 @@ Spielen Sie alles einmal mit erfundenen Daten durch:
 3. Scannen Sie den QR-Code der Karte mit einem Handy. Das Portal öffnet sich.
 4. Unterschreiben Sie dort den Leihvertrag und laden Sie das PDF herunter.
 5. Legen Sie eine Lehrkraft mit einer E-Mail-Adresse an, auf die Sie Zugriff haben und die **nicht** zum Supabase-Team gehört. Melden Sie sich in einem privaten Fenster mit ihr an und suchen Sie `ZZTEST1`.
-6. Melden Sie sich ab und klicken Sie auf **Passwort vergessen?**. Die E-Mail kommt an, und ihr Link führt zur Seite für das neue Passwort.
+6. Melden Sie sich ab und klicken Sie auf **Passwort vergessen?**. Die E-Mail kommt auf Deutsch an, und ihr Link führt zur Seite für das neue Passwort. Ist sie auf Englisch, fehlt Schritt 4 in [1.5](#15-mailserver-eintragen).
 
 *Warum:* So sind Datenbank, Funktionen, Mailserver, Internetadresse und Dokumente einmal zusammen geprüft.
 

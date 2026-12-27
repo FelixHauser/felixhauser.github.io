@@ -206,7 +206,7 @@ All settings are under **Authentication** on the left. Save on each page.
 | Password | password of the mailbox or an app password |
 
 3. Save.
-4. Open **Authentication → Emails → Templates → Reset Password**. It contains an English standard text. Replace it with the German text from `supabase/email-reset-password.html` (everything below the comment; the subject is in the comment) and save. The placeholder `{{ .ConfirmationURL }}` must stay in the text.
+4. Open **Authentication → Emails → Templates → Reset Password**. It contains an English standard text. Replace it with the German text from [`supabase/email-reset-password.html`](supabase/email-reset-password.html) (everything below the comment; the subject is in the comment) and save. The placeholder `{{ .ConfirmationURL }}` must stay in the text.
 
 *Why:* SchulAsset sends only one kind of e-mail: the link after "Passwort vergessen?" to teachers and admins. Without its own mail server, Supabase only sends e-mails to members of the Supabase team, and at most two per hour. This applies to every plan.
 
@@ -367,7 +367,7 @@ Go through everything once with made-up data:
 3. Scan the QR code on the card with a phone. The portal opens.
 4. Sign the loan contract there and download the PDF.
 5. Create a teacher (Lehrkraft) with an e-mail address that you can read and that does **not** belong to the Supabase team. Sign in as this teacher in a private window and search for `ZZTEST1`.
-6. Sign out and click **Passwort vergessen?** (forgotten password). The e-mail arrives, and its link leads to the page for the new password.
+6. Sign out and click **Passwort vergessen?** (forgotten password). The e-mail arrives in German, and its link leads to the page for the new password. If it is in English, step 4 in [1.5](#15-enter-the-mail-server) is missing.
 
 *Why:* This checks the database, functions, mail server, web address and documents together.
 
